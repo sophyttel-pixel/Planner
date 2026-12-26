@@ -4,6 +4,8 @@ let usuario=null,doc_=null,parar=null,remoto=null,timer,stSync='';
 const meta=()=>{try{return JSON.parse(localStorage.getItem('sync'))||{}}catch{return{}}};
 const gravaMeta=m=>localStorage.setItem('sync',JSON.stringify(m));
 const dados=()=>JSON.stringify({...S,ia:undefined});
+const fechaZip=async t=>{const b=new Uint8Array(await new Response(new Blob([t]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());let s='';for(let i=0;i<b.length;i+=32768)s+=String.fromCharCode(...b.subarray(i,i+32768));return btoa(s)};
+const abrirZip=z=>new Response(new Blob([Uint8Array.from(atob(z),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
 const dizSync=t=>{stSync=t;if(pag==='💾 Backup')render()};
 
 function iniciarSync(){
@@ -18,11 +20,12 @@ function iniciarSync(){
   addEventListener('online',enviar);
 }
 function erro(e){dizSync(e.code==='permission-denied'?'Sem permissão. Confira as Regras do Firestore.':'Sem conexão com a nuvem. Tento de novo depois.')}
-function receber(s){
+async function receber(s){
   if(s.metadata.fromCache||s.metadata.hasPendingWrites)return;
   const m=meta(),d=s.data();
   if(!d){gravaMeta({uid:usuario.uid,rev:0,sujo:true});return enviar()}
   if(m.uid===usuario.uid&&d.rev===m.rev){if(m.sujo)enviar();else dizSync('Tudo sincronizado ✅');return}
+  if(d.z)try{d.json=await abrirZip(d.z)}catch{return dizSync('Não consegui ler os dados da nuvem. Atualize o app.')}
   if(d.json===dados())return marcar(d.rev);
   if(m.uid===usuario.uid&&!m.sujo)return aplicar(d);
   conflito(d);
@@ -39,13 +42,14 @@ async function enviar(){
   const m=meta();
   if(!doc_||remoto||!m.sujo||m.uid!==usuario.uid)return;
   const json=dados();
-  if(new Blob([json]).size>900000)return dizSync('Dados grandes demais para sincronizar. Use o backup.');
+  const z=await fechaZip(json);
+  if(z.length>900000)return dizSync('Dados grandes demais para sincronizar. Use o backup.');
   try{
     let outro=null,rev;
     await firebase.firestore().runTransaction(async t=>{
       const d=(await t.get(doc_)).data();outro=null;
       if(d&&d.rev!==m.rev){outro=d;return}
-      rev=(d?.rev||0)+1;t.set(doc_,{json,rev,em:Date.now()});
+      rev=(d?.rev||0)+1;t.set(doc_,{z,rev,em:Date.now()});
     });
     if(outro)return conflito(outro);
     const mudou=dados()!==json;

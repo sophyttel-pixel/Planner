@@ -412,11 +412,20 @@ function boletim(){
   const c=card('📊 Notas e faltas',sel,grade(rotulo('Média para passar',B,'media',todas),rotulo('Limite de faltas (%)',B,'pct',todas)),...materias);
   c.className='c full';return c;
 }
+function salvos(){
+  const c=card('⭐ Meus quizzes salvos',...(S.quizzes.length?S.quizzes.map(q=>{
+    const feito=q.fim?` · acertos ${q.q.filter((x,i)=>q.resp[i]===x.g).length}/${q.q.length}`:'';
+    const aulas=S.mats.filter(m=>q.mats.includes(m.id)).map(m=>m.t).join(', ');
+    return el('div',{className:'row'},el('span',{textContent:`${q.m.split('|')[1]}${aulas?' · '+aulas:''} · ${q.data.split('-').reverse().join('/')} · ${q.q.length}/${q.plano.length} questões${feito}`}),
+      q.q.length<q.plano.length?bt('Completar',()=>{mat=q.m;gerar(q)}):bt(q.fim?'Rever':'Fazer',()=>{mat=q.m;qid=q.id;status='';render()},'p'),apagar('✕',()=>S.quizzes.splice(S.quizzes.indexOf(q),1)))}):[vazio('Os quizzes que você gerar ficam aqui.')]));
+  c.classList.add('full');
+  return c;
+}
 function estudos(){
   const aviso_=status?[el('p',{className:'c hero full',role:'status',textContent:status})]:[];
   const z=S.quizzes.find(q=>q.id===qid);
   if(z)return [...aviso_,telaQuiz(z)];
-  if(!mat)return [...aviso_,boletim(),triagem(''),...Object.entries(MATERIAS).map(([s,l])=>card('🐾 '+s,...l.map(n=>{
+  if(!mat)return [...aviso_,boletim(),salvos(),...Object.entries(MATERIAS).map(([s,l])=>card('🐾 '+s,...l.map(n=>{
     const k=s+'|'+n,b=bt(`${n} (${S.mats.filter(m=>m.m===k).length})`,()=>{mat=k;marcados.clear();status='';render()});b.style.cssText='display:block;width:100%;text-align:left;margin:6px 0';return b})))];
   const [s,n]=mat.split('|');
   const lista=S.mats.filter(m=>m.m===mat);
@@ -433,12 +442,12 @@ function estudos(){
     d.append(el('details',{},el('summary',{textContent:'Mover para outra matéria'}),seletorMateria('',v=>{
       if(!v||v===m.m)return;
       m.m=v;marcados.delete(m.id);status=`“${m.t}” movido para ${nomeMat(v)}.`;mudar()},'Mover '+m.t,'Mover para…')));
-    return d}):[vazio('Guarde a primeira aula desta matéria para gerar um quiz.')]));
+    return d}):[vazio('Salve o texto da primeira aula para gerar um quiz.')]));
   const sel=el('input',{type:'number',min:5,max:100,value:nQ,ariaLabel:'Número de questões',style:'width:90px',oninput:e=>nQ=Math.min(100,Math.max(5,Math.round(+e.target.value)||50))});
   const pr=el('textarea',{rows:10,value:S.prompt||PROMPT,ariaLabel:'Meu prompt',oninput:e=>{S.prompt=e.target.value;salvar()}});
   const quizzes=card('📝 Quizzes',el('details',{},el('summary',{textContent:'Meu prompt'}),pr),el('div',{className:'row'},sel,bt(ocupado?'Gerando…':'Gerar quiz',criar,'p')),...S.quizzes.filter(q=>q.m===mat).map(q=>el('div',{className:'row'},el('span',{textContent:`${q.data.split('-').reverse().join('/')} · ${q.q.length}/${q.plano.length}`}),
     q.q.length<q.plano.length?bt('Completar',()=>gerar(q)):bt('Abrir',()=>{qid=q.id;status='';render()}),apagar('✕',()=>S.quizzes.splice(S.quizzes.indexOf(q),1)))));
-  return [el('section',{className:'c hero full'},el('h1',{textContent:n}),el('div',{textContent:s}),bt('← Matérias',()=>{mat=null;status='';render()})),...aviso_,novoMat,triagem(mat),mats,quizzes];
+  return [el('section',{className:'c hero full'},el('h1',{textContent:n}),el('div',{textContent:s}),bt('← Matérias',()=>{mat=null;status='';render()})),...aviso_,novoMat,mats,quizzes];
 }
 
 /* backup com arquivos */
