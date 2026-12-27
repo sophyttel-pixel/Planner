@@ -118,6 +118,26 @@ function habitos(completo){
   c.append(novo('Novo hábito',v=>S.habits.push({id:id(),n:v,days:{}})));
   return c;
 }
+const faltam=d=>Math.round((new Date(d+'T12:00')-new Date(dia()+'T12:00'))/864e5);
+function provas(){
+  const ev=S.events||(S.events=[]);
+  const l=ev.filter(e=>e.tipo==='Prova'&&e.date>=dia()).sort((a,b)=>a.date.localeCompare(b.date));
+  const nome=campo('Matéria da prova'),data=campo('Data da prova',{type:'date',min:dia()});
+  return card('📝 Contagem de provas',...(l.length?l.map(e=>{const n=faltam(e.date);
+      return el('div',{className:'row'},el('span',{textContent:`${n===0?'🔴 É hoje':n===1?'🔴 Amanhã':(n<=7?'🟡 ':'🟢 ')+'Faltam '+n+' dias'} · ${e.t} (${br(e.date)})`}),apagar('✕',()=>ev.splice(ev.indexOf(e),1)))}):[vazio('Nenhuma prova marcada.')]),
+    el('details',{},el('summary',{textContent:'Adicionar prova'}),nome,data,bt('Salvar prova',()=>{
+      if(!nome.value.trim()||!data.value)return alerta('Escreva a matéria e escolha a data da prova.');
+      ev.push({id:id(),date:data.value,t:nome.value.trim(),tipo:'Prova'});mudar()},'p')),
+    bt('Ir estudar',()=>ir('🐾 Medicina Veterinária')));
+}
+function agendaHoje(){
+  const l=doDia(dia()).sort((a,b)=>(a.e?.h||'99').localeCompare(b.e?.h||'99')).filter(x=>x.i!=='✅');
+  const f=F(),treinou=(S.tr?.logs||[]).some(x=>x.date===dia());
+  return card('📅 Meu dia',...(l.length?l.map(x=>el('p',{textContent:`${x.i} ${x.e?.h?x.e.h+' · ':''}${x.t}`})):[vazio('Nada no calendário hoje.')]),
+    bt(`🥐 Francês · dia ${f.aula}: ${plano(f.aula).t.slice(0,50)}`,()=>ir('🥐 Francês B2')),
+    bt(treinou?'🏋️ Treino de hoje registrado ✅':'🏋️ Registrar treino de hoje',()=>ir('🏋️ Treinos')),
+    bt('+ Compromisso',()=>{cDia=dia();cMes=cDia.slice(0,7);ir('📅 Calendário')}));
+}
 function inicio(){
   const hoje=S.tasks.filter(t=>t.date===dia()||(!t.d&&t.date<dia()));
   const hero=el('section',{className:'c hero full'},
@@ -128,7 +148,7 @@ function inicio(){
   const foco=el('textarea',{rows:3,value:S.focus[semana()]||'',placeholder:'Uma frase para guiar a semana',ariaLabel:'Foco da semana'});
   foco.oninput=()=>{S.focus[semana()]=foco.value;salvar()};
   const metas=card('🎯 Metas',...(S.goals.length?S.goals.map(g=>item(g.t,g.d,()=>g.d=!g.d,S.goals,g)):[vazio('Qual conquista faria você sorrir este mês?')]),novo('Nova meta',v=>S.goals.push({id:id(),t:v,d:false})));
-  return [hero,atalhos,tarefas,card('🔭 Foco da semana',foco),metas];
+  return [hero,provas(),agendaHoje(),tarefas,card('🔭 Foco da semana',foco),metas,atalhos];
 }
 async function exportar(){
   try{
