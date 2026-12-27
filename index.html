@@ -133,10 +133,17 @@ function provas(){
 function agendaHoje(){
   const l=doDia(dia()).sort((a,b)=>(a.e?.h||'99').localeCompare(b.e?.h||'99')).filter(x=>x.i!=='✅');
   const f=F(),treinou=(S.tr?.logs||[]).some(x=>x.date===dia());
-  return card('📅 Meu dia',...(l.length?l.map(x=>el('p',{textContent:`${x.i} ${x.e?.h?x.e.h+' · ':''}${x.t}`})):[vazio('Nada no calendário hoje.')]),
-    bt(`🥐 Francês · dia ${f.aula}: ${plano(f.aula).t.slice(0,50)}`,()=>ir('🥐 Francês B2')),
-    bt(treinou?'🏋️ Treino de hoje registrado ✅':'🏋️ Registrar treino de hoje',()=>ir('🏋️ Treinos')),
-    bt('+ Compromisso',()=>{cDia=dia();cMes=cDia.slice(0,7);ir('📅 Calendário')}));
+  const linha=(icone,titulo,sub,fn)=>{
+    const x=el(fn?'button':'div',{style:'display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;margin:0 0 8px;border-radius:14px;background:var(--rosa);color:var(--texto);border:0'},
+      el('span',{textContent:icone,style:'font-size:1.4rem;width:1.8rem;text-align:center;flex:none'}),
+      el('span',{style:'flex:1;min-width:0'},el('b',{textContent:titulo,style:'display:block'}),el('span',{textContent:sub,style:'display:block;font-size:.85rem;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'})),
+      ...(fn?[el('span',{textContent:'›',style:'font-size:1.4rem;opacity:.6'})]:[]));
+    if(fn)x.onclick=fn;return x};
+  return card('📅 Meu dia',
+    ...(l.length?l.map(x=>linha(x.i,x.t,x.e?.h||'Hoje')):[vazio('Nada no calendário hoje.')]),
+    linha('🥐','Francês · dia '+f.aula,plano(f.aula).t.split(' (')[0],()=>ir('🥐 Francês B2')),
+    linha('🏋️','Treino',treinou?'Registrado hoje ✅':'Ainda não registrado',()=>ir('🏋️ Treinos')),
+    bt('+ Compromisso',()=>{cDia=dia();cMes=cDia.slice(0,7);ir('📅 Calendário')},'p'));
 }
 function inicio(){
   const hoje=S.tasks.filter(t=>t.date===dia()||(!t.d&&t.date<dia()));
