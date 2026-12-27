@@ -187,9 +187,7 @@ function anticoncepcional(){
     if(a.metodo==='Pílula'){
       const hoje=a.tomadas[dia()];
       itens.push(el('label',{},'Horário',campo('Horário',{type:'time',value:a.hora,style:cheio,onchange:e=>guarda('hora',e.target.value)})),
-        bt(hoje?`✅ Tomada hoje às ${hoje} (desfazer)`:'💊 Tomei hoje',()=>{hoje?delete a.tomadas[dia()]:a.tomadas[dia()]=new Date().toTimeString().slice(0,5);mudar()},hoje?'':'p'),
-        el('div',{textContent:'Últimos 7 dias (toque para corrigir)'}),
-        el('div',{className:'semana'},...[-6,-5,-4,-3,-2,-1,0].map(n=>{const d=dia(n),b=bt(String(+d.slice(8)),()=>{a.tomadas[d]?delete a.tomadas[d]:a.tomadas[d]=a.hora||'ok';mudar()},a.tomadas[d]?'p':'');b.ariaLabel=br(d)+(a.tomadas[d]?' tomada':' sem registro');return b})));
+        bt(hoje?`✅ Tomada hoje às ${hoje} (desfazer)`:'💊 Tomei hoje',()=>{hoje?delete a.tomadas[dia()]:a.tomadas[dia()]=new Date().toTimeString().slice(0,5);mudar()},hoje?'':'p'));
     }else{
       const n=a.prox?faltam(a.prox):null;
       itens.push(el('label',{},'Próxima dose ou troca (data da receita ou do médico)',campo('Próxima dose ou troca',{type:'date',value:a.prox,style:cheio,onchange:e=>{a.prox=e.target.value;mudar()}})),
@@ -221,10 +219,11 @@ function saude(){
     vazio('São estimativas pelo calendário e podem errar. Não use para evitar gravidez. Com anticoncepcional hormonal, a ovulação costuma ser inibida e estas datas não valem.')):null;
   const [a,m]=sMes.split('-').map(Number),n=new Date(a,m,0).getDate(),vz=(new Date(a,m-1,1).getDay()+6)%7;
   const grade=el('div',{className:'semana'},...['S','T','Q','Q','S','S','D'].map(t=>el('b',{textContent:t,style:'text-align:center'})),...Array.from({length:vz},()=>el('span')),...Array.from({length:n},(_,i)=>{
-    const k=`${sMes}-${String(i+1).padStart(2,'0')}`,b=bt(String(i+1),()=>{sDia=k;render()});
-    b.style.cssText=(cores[marca(k,p)]||'')+(k===sDia?';outline:3px solid var(--titulo)':'');return b}));
+    const k=`${sMes}-${String(i+1).padStart(2,'0')}`,tomou=c.ac?.tomadas?.[k],b=bt(String(i+1)+(tomou?'\n💊':''),()=>{sDia=k;render()});
+    b.style.cssText='padding:8px 0;white-space:pre-line;'+(cores[marca(k,p)]||'')+(k===sDia?';outline:3px solid var(--titulo)':'');return b}));
   const cal=card('🗓️ Calendário do ciclo',el('div',{className:'row'},bt('‹',()=>{sMes=somaMes(sMes,-1);render()}),el('span',{textContent:new Date(a,m-1,15).toLocaleDateString('pt-BR',{month:'long',year:'numeric'}),style:'text-align:center'}),bt('›',()=>{sMes=somaMes(sMes,1);render()})),grade,
-    el('div',{style:'display:flex;flex-wrap:wrap;gap:6px;margin-top:8px'},...[['m','Menstruação'],['p','Prevista'],['f','Fértil'],['o','Ovulação']].map(([k,t])=>el('span',{textContent:t,style:cores[k]+';padding:4px 8px;border-radius:8px;font-size:.8rem'}))));
+    el('div',{style:'display:flex;flex-wrap:wrap;gap:6px;margin-top:8px'},...[['m','Menstruação'],['p','Prevista'],['f','Fértil'],['o','Ovulação']].map(([k,t])=>el('span',{textContent:t,style:cores[k]+';padding:4px 8px;border-radius:8px;font-size:.8rem'})),...(c.ac?.metodo==='Pílula'?[el('span',{textContent:'💊 Tomada',style:'font-size:.8rem;padding:4px'})]:[])),
+    ...(c.ac?.metodo==='Pílula'&&sDia<dia()?[el('div',{style:'margin-top:8px'},bt(c.ac.tomadas[sDia]?`Desmarcar pílula de ${br2(sDia)}`:`Marcar pílula de ${br2(sDia)}`,()=>{c.ac.tomadas[sDia]?delete c.ac.tomadas[sDia]:c.ac.tomadas[sDia]=c.ac.hora||'ok';mudar()}))]:[]));
   const lg=c.log[sDia]||{s:[],nota:''},guarda=()=>{c.log[sDia]=lg;salvar()};
   const sint=card('📝 Sintomas de '+br2(sDia),el('div',{style:'display:flex;flex-wrap:wrap;gap:6px'},...SINTOMAS.map(x=>bt(x,()=>{lg.s=lg.s.includes(x)?lg.s.filter(y=>y!==x):[...lg.s,x];guarda();render()},lg.s.includes(x)?'p':''))),
     el('textarea',{rows:2,value:lg.nota,placeholder:'Anotações do dia',ariaLabel:'Anotações do dia',style:'margin-top:8px;width:100%',oninput:e=>{lg.nota=e.target.value;guarda()}}));
