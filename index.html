@@ -168,11 +168,36 @@ function marca(k,p){
   if(!p)return '';
   if(p.r.some(x=>k>=x.ini&&k<=(x.fim||somaDias(x.ini,p.dur-1))&&k<=dia()))return 'm';
   for(const c of p.ciclos){
-    if(k===c.ov)return 'o';
-    if(k>=c.de&&k<c.ov)return 'f';
+    if(k===c.ov&&!hormonal())return 'o';
+    if(k>=c.de&&k<c.ov&&!hormonal())return 'f';
     if(k>=c.prox&&k<somaDias(c.prox,p.dur))return 'p';
   }
   return '';
+}
+const METODOS=['Nenhum','Pílula','Injeção','Anel vaginal','Adesivo','Implante','DIU hormonal','DIU de cobre','Camisinha ou outro não hormonal'];
+const hormonal=()=>METODOS.slice(1,7).includes(CI().ac?.metodo);
+function anticoncepcional(){
+  const c=CI(),a=c.ac||(c.ac={metodo:'Nenhum',nome:'',hora:'',prox:'',tomadas:{}});
+  const cheio='display:block;width:100%;margin-top:4px';
+  const guarda=(k,v)=>{a[k]=v;salvar()};
+  const met=opc('Método',METODOS.map(x=>[x,x]));met.value=a.metodo;met.style.cssText=cheio;met.onchange=()=>{a.metodo=met.value;mudar()};
+  const itens=[el('label',{},'Método',met)];
+  if(a.metodo!=='Nenhum'){
+    itens.push(el('label',{},'Nome',campo('Nome do anticoncepcional',{value:a.nome,style:cheio,oninput:e=>guarda('nome',e.target.value)})));
+    if(a.metodo==='Pílula'){
+      const hoje=a.tomadas[dia()];
+      itens.push(el('label',{},'Horário',campo('Horário',{type:'time',value:a.hora,style:cheio,onchange:e=>guarda('hora',e.target.value)})),
+        bt(hoje?`✅ Tomada hoje às ${hoje} (desfazer)`:'💊 Tomei hoje',()=>{hoje?delete a.tomadas[dia()]:a.tomadas[dia()]=new Date().toTimeString().slice(0,5);mudar()},hoje?'':'p'),
+        el('div',{textContent:'Últimos 7 dias (toque para corrigir)'}),
+        el('div',{className:'semana'},...[-6,-5,-4,-3,-2,-1,0].map(n=>{const d=dia(n),b=bt(String(+d.slice(8)),()=>{a.tomadas[d]?delete a.tomadas[d]:a.tomadas[d]=a.hora||'ok';mudar()},a.tomadas[d]?'p':'');b.ariaLabel=br(d)+(a.tomadas[d]?' tomada':' sem registro');return b})));
+    }else{
+      const n=a.prox?faltam(a.prox):null;
+      itens.push(el('label',{},'Próxima dose ou troca (data da receita ou do médico)',campo('Próxima dose ou troca',{type:'date',value:a.prox,style:cheio,onchange:e=>{a.prox=e.target.value;mudar()}})),
+        ...(n===null?[]:[el('b',{textContent:n<0?`⚠️ Atrasada há ${-n} dia(s)`:n===0?'🔔 É hoje':`Faltam ${n} dia(s) (${br(a.prox)})`})]));
+    }
+    itens.push(vazio('Se esquecer ou atrasar, siga a bula ou fale com o médico ou farmacêutico e use camisinha até confirmar. A camisinha é o que protege contra ISTs.'));
+  }
+  return card('💊 Anticoncepcional',el('div',{style:'display:grid;grid-template-columns:minmax(0,1fr);gap:10px'},...itens));
 }
 function saude(){
   const c=CI(),p=previsao(),br2=d=>d.split('-').reverse().slice(0,2).join('/');
@@ -191,7 +216,8 @@ function saude(){
     ...(aberto?[bt('Terminou neste dia',()=>{const k=data.value;if(!k||k<p.ult.ini||k>dia()||faltam(k)-faltam(p.ult.ini)>14)return alerta('Escolha o último dia dessa menstruação.');c.reg.find(x=>x.ini===p.ult.ini).fim=k;mudar()})]:[])));
   const prev=p?card('🔮 Previsões',
     el('p',{textContent:`🩸 Próxima menstruação: ${br2(p.prox)}`}),
-    ...p.ciclos.filter(x=>x.ov>=dia()).slice(0,1).flatMap(x=>[el('p',{textContent:`🌱 Janela fértil: ${br2(x.de)} a ${br2(x.ov)}`}),el('p',{textContent:`🥚 Ovulação estimada: ${br2(x.ov)}`})]),
+    ...p.ciclos.filter(x=>x.ov>=dia()).slice(0,hormonal()?0:1).flatMap(x=>[el('p',{textContent:`🌱 Janela fértil: ${br2(x.de)} a ${br2(x.ov)}`}),el('p',{textContent:`🥚 Ovulação estimada: ${br2(x.ov)}`})]),
+    ...(hormonal()?[el('p',{textContent:'Ovulação e janela fértil ocultas porque você usa método hormonal.'})]:[]),
     vazio('São estimativas pelo calendário e podem errar. Não use para evitar gravidez. Com anticoncepcional hormonal, a ovulação costuma ser inibida e estas datas não valem.')):null;
   const [a,m]=sMes.split('-').map(Number),n=new Date(a,m,0).getDate(),vz=(new Date(a,m-1,1).getDay()+6)%7;
   const grade=el('div',{className:'semana'},...['S','T','Q','Q','S','S','D'].map(t=>el('b',{textContent:t,style:'text-align:center'})),...Array.from({length:vz},()=>el('span')),...Array.from({length:n},(_,i)=>{
@@ -210,7 +236,7 @@ function saude(){
     link('NHS: ciclo e fertilidade','https://www.nhs.uk/conditions/periods/fertility-in-the-menstrual-cycle/'),
     link('NHS: menstruação irregular','https://www.nhs.uk/conditions/irregular-periods/'),
     link('Cleveland Clinic: ovulação','https://health.clevelandclinic.org/ovulation-calendar'));
-  return [hero,registrar,prev,cal,sint,hist,info].filter(Boolean);
+  return [hero,registrar,anticoncepcional(),prev,cal,sint,hist,info].filter(Boolean);
 }
 function inicio(){
   const hoje=S.tasks.filter(t=>t.date===dia()||(!t.d&&t.date<dia()));
