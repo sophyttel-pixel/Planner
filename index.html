@@ -5,16 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Meu Planner</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAAB/0lEQVR42u3csW3CQBiGYTi5oUhDmRmYgUFSZC16CgZhBmbIAizAABCQEp35ft/ztClyPr3+bSSO9WGzXcEjzRYgDsSBOBAH4kAciANxIA7EAeJAHIgDcSAOxIE4EAfiQBwgDsSBOBAH4kAciANxsDRT4Jq+fy5z/rvr6fzbnz6+9nOu5Pi5E0dEE8l3RUglTRlmZ+7kkMWTbXnvCGnKMEIS41BG+C75KEteHMZG/l41ZejDYwVxUDoOz5Qq+2ZyIA7EgTgQB+JAHIgDcSAOxAHiQByIA3EgDrJMyYvrdKTnz9+aSVuPyYE4EAfiwAtpZ2lvaqN9b97kQByIA3EgDsSBOBAH4kAciAPEgTgQB+JAHIgDcVCdcyuF12NyIA7EgTjwQtqZcysmB+JAHIgDcSAOEAfiQByIA3EgDsSBOBAH4gBxIA7+w7mVwusxORAH4kAceCHtzLkVkwNxIA7EgTgQB4gDcSAOxIE4EAfiQByIA3GAOBAH4kAciANxIA7EgTgQB4gDcVAkjk6/j7N48++byYE4qBKHJ0uJHWtDXa0yPFaoH4fhEb5LbdgrV8ZLU8j1j/ZbbCVum2YvlJE7Oe53ZNgpknaHrA+brTsVH2URB+JAHIgDcSAOxIE4EAeIA3EgDsSBOBAH4kAciANxgDgQB+JAHIgDcSAOxMGi3ADWLF1x9TLJ7gAAAABJRU5ErkJggg=="><meta name="theme-color" content="#970912"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Planner"><link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAAB/0lEQVR42u3csW3CQBiGYTi5oUhDmRmYgUFSZC16CgZhBmbIAizAABCQEp35ft/ztClyPr3+bSSO9WGzXcEjzRYgDsSBOBAH4kAciANxIA7EAeJAHIgDcSAOxIE4EAfiQBwgDsSBOBAH4kAciANxsDRT4Jq+fy5z/rvr6fzbnz6+9nOu5Pi5E0dEE8l3RUglTRlmZ+7kkMWTbXnvCGnKMEIS41BG+C75KEteHMZG/l41ZejDYwVxUDoOz5Qq+2ZyIA7EgTgQB+JAHIgDcSAOxAHiQByIA3EgDrJMyYvrdKTnz9+aSVuPyYE4EAfiwAtpZ2lvaqN9b97kQByIA3EgDsSBOBAH4kAciAPEgTgQB+JAHIgDcVCdcyuF12NyIA7EgTjwQtqZcysmB+JAHIgDcSAOEAfiQByIA3EgDsSBOBAH4gBxIA7+w7mVwusxORAH4kAceCHtzLkVkwNxIA7EgTgQB4gDcSAOxIE4EAfiQByIA3GAOBAH4kAciANxIA7EgTgQB4gDcVAkjk6/j7N48++byYE4qBKHJ0uJHWtDXa0yPFaoH4fhEb5LbdgrV8ZLU8j1j/ZbbCVum2YvlJE7Oe53ZNgpknaHrA+brTsVH2URB+JAHIgDcSAOxIE4EAeIA3EgDsSBOBAH4kAciANxgDgQB+JAHIgDcSAOxMGi3ADWLF1x9TLJ7gAAAABJRU5ErkJggg==">
+<link rel="icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAAB/0lEQVR42u3csW3CQBiGYTi5oUhDmRmYgUFSZC16CgZhBmbIAizAABCQEp35ft/ztClyPr3+bSSO9WGzXcEjzRYgDsSBOBAH4kAciANxIA7EAeJAHIgDcSAOxIE4EAfiQBwgDsSBOBAH4kAciANxsDRT4Jq+fy5z/rvr6fzbnz6+9nOu5Pi5E0dEE8l3RUglTRlmZ+7kkMWTbXnvCGnKMEIS41BG+C75KEteHMZG/l41ZejDYwVxUDoOz5Qq+2ZyIA7EgTgQB+JAHIgDcSAOxAHiQByIA3EgDrJMyYvrdKTnz9+aSVuPyYE4EAfiwAtpZ2lvaqN9b97kQByIA3EgDsSBOBAH4kAciAPEgTgQB+JAHIgDcVCdcyuF12NyIA7EgTjwQtqZcysmB+JAHIgDcSAOEAfiQByIA3EgDsSBOBAH4gBxIA7+w7mVwusxORAH4kAceCHtzLkVkwNxIA7EgTgQB4gDcSAOxIE4EAfiQByIA3GAOBAH4kAciANxIA7EgTgQB4gDcVAkjk6/j7N48++byYE4qBKHJ0uJHWtDXa0yPFaoH4fhEb5LbdgrV8ZLU8j1j/ZbbCVum2YvlJE7Oe53ZNgpknaHrA+brTsVH2URB+JAHIgDcSAOxIE4EAeIA3EgDsSBOBAH4kAciANxgDgQB+JAHIgDcSAOxMGi3ADWLF1x9TLJ7gAAAABJRU5ErkJggg=="><meta name="theme-color" content="#62459A"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Planner"><link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAAB/0lEQVR42u3csW3CQBiGYTi5oUhDmRmYgUFSZC16CgZhBmbIAizAABCQEp35ft/ztClyPr3+bSSO9WGzXcEjzRYgDsSBOBAH4kAciANxIA7EAeJAHIgDcSAOxIE4EAfiQBwgDsSBOBAH4kAciANxsDRT4Jq+fy5z/rvr6fzbnz6+9nOu5Pi5E0dEE8l3RUglTRlmZ+7kkMWTbXnvCGnKMEIS41BG+C75KEteHMZG/l41ZejDYwVxUDoOz5Qq+2ZyIA7EgTgQB+JAHIgDcSAOxAHiQByIA3EgDrJMyYvrdKTnz9+aSVuPyYE4EAfiwAtpZ2lvaqN9b97kQByIA3EgDsSBOBAH4kAciAPEgTgQB+JAHIgDcVCdcyuF12NyIA7EgTjwQtqZcysmB+JAHIgDcSAOEAfiQByIA3EgDsSBOBAH4gBxIA7+w7mVwusxORAH4kAceCHtzLkVkwNxIA7EgTgQB4gDcSAOxIE4EAfiQByIA3GAOBAH4kAciANxIA7EgTgQB4gDcVAkjk6/j7N48++byYE4qBKHJ0uJHWtDXa0yPFaoH4fhEb5LbdgrV8ZLU8j1j/ZbbCVum2YvlJE7Oe53ZNgpknaHrA+brTsVH2URB+JAHIgDcSAOxIE4EAeIA3EgDsSBOBAH4kAciANxgDgQB+JAHIgDcSAOxMGi3ADWLF1x9TLJ7gAAAABJRU5ErkJggg==">
 <meta name="claude:search" content="Meu Planner é um planner pessoal de hábitos em português. Permite marcar hábitos, anotar tarefas, metas e o foco da semana, com backup, curso de francês B2 com leitor do cahier e gabarito. Visual creme, rosa e vinho, com modo escuro.">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js"></script>
 <style>
-:root{--bg:#F5EFE6;--card:#fffaf4;--rosa:#F8D1D5;--medio:#E895A8;--titulo:#970912;--texto:#3a2226;--btn:#970912;--btxt:#fff;color-scheme:light}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1f1416;--card:#2e1e22;--rosa:#512b33;--titulo:#F8D1D5;--texto:#f5e9e4;--btn:#E895A8;--btxt:#2a080c;color-scheme:dark}}
-:root[data-theme=dark]{--bg:#1f1416;--card:#2e1e22;--rosa:#512b33;--titulo:#F8D1D5;--texto:#f5e9e4;--btn:#E895A8;--btxt:#2a080c;color-scheme:dark}
+:root{--bg:#F3EBFF;--card:#FCFAFF;--rosa:#E9D7FF;--medio:#9B6FD0;--titulo:#62459A;--texto:#2F1450;--btn:#62459A;--btxt:#fff;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1E0D33;--card:#2F1450;--rosa:#49256B;--titulo:#DDBBFF;--texto:#F3EBFF;--btn:#DDBBFF;--btxt:#2F1450;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#1E0D33;--card:#2F1450;--rosa:#49256B;--titulo:#DDBBFF;--texto:#F3EBFF;--btn:#DDBBFF;--btxt:#2F1450;color-scheme:dark}
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--texto);font:16px/1.5 system-ui,sans-serif}
@@ -241,7 +241,7 @@ async function guardarFila(){
 function triagem(padrao){
   const c=card('📥 Enviar áudio ou PDF');
   c.classList.add('full');
-  c.append(vazio('Escolha os arquivos e, para cada um, a matéria onde ele deve ficar.'),
+  c.append(vazio('Escolha do aparelho ou do Google Drive: na janela que abrir, toque em Drive (no iPhone, em Explorar → Google Drive). Depois, escolha a matéria de cada arquivo.'),
     el('input',{type:'file',multiple:true,accept:'.pdf,.txt,.md,audio/*,.m4a,.mp3,.opus,.ogg,.wav,.aac',ariaLabel:'Escolher arquivos',disabled:guardando,onchange:e=>{
       const l=[...e.target.files];e.target.value='';
       if(!l.length)return;
@@ -425,7 +425,7 @@ function estudos(){
   const aviso_=status?[el('p',{className:'c hero full',role:'status',textContent:status})]:[];
   const z=S.quizzes.find(q=>q.id===qid);
   if(z)return [...aviso_,telaQuiz(z)];
-  if(!mat)return [...aviso_,boletim(),salvos(),...Object.entries(MATERIAS).map(([s,l])=>card('🐾 '+s,...l.map(n=>{
+  if(!mat)return [...aviso_,boletim(),triagem(''),salvos(),...Object.entries(MATERIAS).map(([s,l])=>card('🐾 '+s,...l.map(n=>{
     const k=s+'|'+n,b=bt(`${n} (${S.mats.filter(m=>m.m===k).length})`,()=>{mat=k;marcados.clear();status='';render()});b.style.cssText='display:block;width:100%;text-align:left;margin:6px 0';return b})))];
   const [s,n]=mat.split('|');
   const lista=S.mats.filter(m=>m.m===mat);
@@ -447,7 +447,7 @@ function estudos(){
   const pr=el('textarea',{rows:10,value:S.prompt||PROMPT,ariaLabel:'Meu prompt',oninput:e=>{S.prompt=e.target.value;salvar()}});
   const quizzes=card('📝 Quizzes',el('details',{},el('summary',{textContent:'Meu prompt'}),pr),el('div',{className:'row'},sel,bt(ocupado?'Gerando…':'Gerar quiz',criar,'p')),...S.quizzes.filter(q=>q.m===mat).map(q=>el('div',{className:'row'},el('span',{textContent:`${q.data.split('-').reverse().join('/')} · ${q.q.length}/${q.plano.length}`}),
     q.q.length<q.plano.length?bt('Completar',()=>gerar(q)):bt('Abrir',()=>{qid=q.id;status='';render()}),apagar('✕',()=>S.quizzes.splice(S.quizzes.indexOf(q),1)))));
-  return [el('section',{className:'c hero full'},el('h1',{textContent:n}),el('div',{textContent:s}),bt('← Matérias',()=>{mat=null;status='';render()})),...aviso_,novoMat,mats,quizzes];
+  return [el('section',{className:'c hero full'},el('h1',{textContent:n}),el('div',{textContent:s}),bt('← Matérias',()=>{mat=null;status='';render()})),...aviso_,novoMat,triagem(mat),mats,quizzes];
 }
 
 /* backup com arquivos */
