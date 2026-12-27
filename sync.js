@@ -88,6 +88,7 @@ function tokenGoogle(){
 const idGoogle=e=>[...e.id].map(c=>c.charCodeAt(0).toString(16)).join('');
 async function agenda(metodo,caminho,corpo,t){
   const r=await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events'+caminho,{method:metodo,headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'},body:corpo&&JSON.stringify(corpo)});
+  if(r.ok&&metodo==='GET')return r.json();
   if(r.ok||(metodo==='POST'&&r.status===409)||(metodo==='DELETE'&&(r.status===404||r.status===410)))return;
   if(r.status===401)ficha=null;
   throw {code:r.status};
@@ -108,6 +109,22 @@ async function enviarGoogle(lista){
     for(const e of lista){await agenda('POST','',corpoEvento(e),t);const x=(S.events||[]).find(x=>x.id===e.id);if(x)x.g=true}
     mudar();
   }catch(x){falhaAgenda(x)}
+}
+async function trazerGoogle(){
+  if(!window.firebase)return alerta('Sem internet para buscar no Google Agenda.');
+  try{
+    const t=await tokenGoogle(),de=new Date();de.setHours(0,0,0,0);
+    const ate=new Date(de);ate.setDate(ate.getDate()+180);
+    const itens=[];let pg='';
+    do{const r=await agenda('GET','?'+new URLSearchParams({singleEvents:true,orderBy:'startTime',maxResults:250,timeMin:de.toISOString(),timeMax:ate.toISOString(),...(pg&&{pageToken:pg})}),null,t);itens.push(...(r.items||[]));pg=r.nextPageToken}while(pg);
+    const doApp=new Set((S.events||[]).filter(e=>!e.gid).map(idGoogle));
+    const novos=itens.filter(i=>i.status!=='cancelled'&&!doApp.has(i.id)).map(i=>{
+      const d=i.start.dateTime?new Date(i.start.dateTime):null,nome=i.summary||'Sem título',prova=/^prova:\s*/i;
+      return {id:'g'+i.id,gid:i.id,g:true,date:d?d.toLocaleDateString('sv'):i.start.date,h:d?d.toTimeString().slice(0,5):'',t:nome.replace(prova,''),...(prova.test(nome)&&{tipo:'Prova'})}});
+    const ids=new Set(novos.map(e=>e.gid));
+    S.events=[...(S.events||[]).filter(e=>!e.gid||(e.date<dia()&&!ids.has(e.gid))),...novos];
+    mudar();alerta(novos.length?`Trouxe ${novos.length} compromisso(s) do Google Agenda.`:'Nenhum compromisso novo nos próximos 6 meses.');
+  }catch(x){alerta(x.code===403?'O Google recusou. Permita o acesso à agenda e confira se a Google Calendar API está ativada.':'Não consegui buscar no Google Agenda ('+(x.code||'sem conexão')+').')}
 }
 async function removerGoogle(e){
   try{await agenda('DELETE','/'+idGoogle(e),null,await tokenGoogle())}catch{alerta('Apaguei no app, mas não no Google Agenda. Apague lá também.')}

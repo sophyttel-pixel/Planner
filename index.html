@@ -48,6 +48,7 @@ main{max-width:900px;margin:auto;padding:0 16px 40px;display:grid;gap:14px;grid-
 .semana .on{background:var(--btn);color:var(--btxt)}
 .vazio{opacity:.75}
 @media(min-width:900px){nav{transform:none}body{padding-left:260px}#menu{display:none}nav.open{box-shadow:none}}
+input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;box-sizing:border-box;min-width:0;max-width:100%;min-height:2.9rem}
 </style>
 </head>
 <body>
@@ -122,16 +123,19 @@ const faltam=d=>Math.round((new Date(d+'T12:00')-new Date(dia()+'T12:00'))/864e5
 function provas(){
   const ev=S.events||(S.events=[]);
   const l=ev.filter(e=>e.tipo==='Prova'&&e.date>=dia()).sort((a,b)=>a.date.localeCompare(b.date));
-  const nome=campo('Matéria da prova'),data=campo('Data da prova',{type:'date',min:dia()});
+  const nome=campo('Ex.: Anatomia',{ariaLabel:'Matéria da prova',style:'display:block;width:100%;margin-top:4px'}),data=campo('Data da prova',{type:'date',min:dia(),style:'display:block;width:100%;margin-top:4px'});
   return card('📝 Contagem de provas',...(l.length?l.map(e=>{const n=faltam(e.date);
       return el('div',{className:'row'},el('span',{textContent:`${n===0?'🔴 É hoje':n===1?'🔴 Amanhã':(n<=7?'🟡 ':'🟢 ')+'Faltam '+n+' dias'} · ${e.t} (${br(e.date)})`}),apagar('✕',()=>ev.splice(ev.indexOf(e),1)))}):[vazio('Nenhuma prova marcada.')]),
-    el('details',{},el('summary',{textContent:'Adicionar prova'}),nome,data,bt('Salvar prova',()=>{
-      if(!nome.value.trim()||!data.value)return alerta('Escreva a matéria e escolha a data da prova.');
-      ev.push({id:id(),date:data.value,t:nome.value.trim(),tipo:'Prova'});mudar()},'p')),
-    bt('Ir estudar',()=>ir('🐾 Medicina Veterinária')));
+    el('details',{style:'margin:12px 0'},el('summary',{textContent:'Adicionar prova',style:'padding:6px 0'}),
+      el('div',{style:'display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-top:8px'},
+        el('label',{},'Matéria',nome),el('label',{},'Data',data),
+        bt('Salvar prova',()=>{
+          if(!nome.value.trim()||!data.value)return alerta('Escreva a matéria e escolha a data da prova.');
+          ev.push({id:id(),date:data.value,t:nome.value.trim(),tipo:'Prova'});mudar()},'p'))),
+    Object.assign(bt('Ir estudar',()=>ir('🐾 Medicina Veterinária')),{style:'width:100%'}));
 }
 function agendaHoje(){
-  const l=doDia(dia()).sort((a,b)=>(a.e?.h||'99').localeCompare(b.e?.h||'99')).filter(x=>x.i!=='✅');
+  const l=doDia(dia()).sort((a,b)=>(a.e?.h||'99').localeCompare(b.e?.h||'99')).filter(x=>x.i!=='✅'||x.e);
   const f=F(),treinou=(S.tr?.logs||[]).some(x=>x.date===dia());
   const linha=(icone,titulo,sub,fn)=>{
     const x=el(fn?'button':'div',{style:'display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;margin:0 0 8px;border-radius:14px;background:var(--rosa);color:var(--texto);border:0'},
@@ -143,7 +147,9 @@ function agendaHoje(){
     ...(l.length?l.map(x=>linha(x.i,x.t,x.e?.h||'Hoje')):[vazio('Nada no calendário hoje.')]),
     linha('🥐','Francês · dia '+f.aula,plano(f.aula).t.split(' (')[0],()=>ir('🥐 Francês B2')),
     linha('🏋️','Treino',treinou?'Registrado hoje ✅':'Ainda não registrado',()=>ir('🏋️ Treinos')),
-    bt('+ Compromisso',()=>{cDia=dia();cMes=cDia.slice(0,7);ir('📅 Calendário')},'p'));
+    el('div',{style:'display:grid;gap:8px;margin-top:4px'},
+      bt('+ Compromisso',()=>{cDia=dia();cMes=cDia.slice(0,7);ir('📅 Calendário')},'p'),
+      bt('🔄 Puxar do Google Agenda',()=>trazerGoogle())));
 }
 function inicio(){
   const hoje=S.tasks.filter(t=>t.date===dia()||(!t.d&&t.date<dia()));
@@ -1859,8 +1865,9 @@ function calendario(){
   const adicionar=v=>{if(freq.value!=='0'&&!fimRep.value)return alerta('Escolha a data em "Repetir até".');const dias=varios.open&&marcados.size?[...marcados].sort():[cDia];const todos=repetir(dias),serie=todos.length>1?id():undefined;const novos=todos.map(date=>({id:id(),serie,date,tipo:tipo.value.trim(),t:v,h:hora.value,ant:+ant.value}));S.events.push(...novos);cDia=novos[0].date;cMes=cDia.slice(0,7);enviarGoogle(novos)};
   const campoNome=novo('O que vai ser?',adicionar);
   varios.append(bt('Marcar estes dias',()=>{if(!marcados.size)return diz('Toque em pelo menos um dia.');adicionar(campoNome.querySelector('input').value.trim()||tipo.value.trim()||'Plantão');mudar()},'p'));
-  const det=card('📌 '+cDia.split('-').reverse().join('/'),...(l.length?l.map(x=>el('div',{className:'row'},el('span',{textContent:`${x.i} ${x.e?.h?x.e.h+' · ':''}${x.t}`}),...(x.e?[x.e.g?el('span',{textContent:'no Google ✓'}):bt('📤',()=>enviarGoogle([x.e]),'x'),apagar('✕',()=>{S.events.splice(S.events.indexOf(x.e),1);if(x.e.g)removerGoogle(x.e)}),...(x.e.serie?[apagar('✕ série',async()=>{const g=S.events.filter(e=>e.serie===x.e.serie);S.events=S.events.filter(e=>e.serie!==x.e.serie);for(const e of g)if(e.g)await removerGoogle(e)})]:[])]:[]))):[vazio('Nada marcado neste dia.')]),bloco('Categoria',tipo),bloco('Horário (opcional)',hora),bloco('Aviso',ant),varios,bloco('Repetição',freq),bloco('Repetir até',fimRep),campoNome,vazio('O evento vai para a sua Google Agenda. Se uma janela do Google abrir, escolha a mesma conta e permita.'),aviso,...(futuros.some(e=>!e.g&&e.id&&S.events?.includes(e))?[bt('Enviar pendentes ao Google',()=>enviarGoogle(futuros.filter(e=>!e.g&&S.events.includes(e))))]:[]));
+  const det=card('📌 '+cDia.split('-').reverse().join('/'),...(l.length?l.map(x=>el('div',{className:'row'},el('span',{textContent:`${x.i} ${x.e?.h?x.e.h+' · ':''}${x.t}`}),...(x.e?.gid?[el('span',{textContent:'do Google'})]:x.e?[x.e.g?el('span',{textContent:'no Google ✓'}):bt('📤',()=>enviarGoogle([x.e]),'x'),apagar('✕',()=>{S.events.splice(S.events.indexOf(x.e),1);if(x.e.g)removerGoogle(x.e)}),...(x.e.serie?[apagar('✕ série',async()=>{const g=S.events.filter(e=>e.serie===x.e.serie);S.events=S.events.filter(e=>e.serie!==x.e.serie);for(const e of g)if(e.g)await removerGoogle(e)})]:[])]:[]))):[vazio('Nada marcado neste dia.')]),bloco('Categoria',tipo),bloco('Horário (opcional)',hora),bloco('Aviso',ant),varios,bloco('Repetição',freq),bloco('Repetir até',fimRep),campoNome,vazio('O evento vai para a sua Google Agenda. Se uma janela do Google abrir, escolha a mesma conta e permita.'),aviso,...(futuros.some(e=>!e.g&&e.id&&S.events?.includes(e))?[bt('Enviar pendentes ao Google',()=>enviarGoogle(futuros.filter(e=>!e.g&&S.events.includes(e))))]:[]));
   det.classList.add('full');
+  det.append(bt('🔄 Puxar do Google Agenda',()=>trazerGoogle(),'p'));
   return [topo,det];
 }
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
