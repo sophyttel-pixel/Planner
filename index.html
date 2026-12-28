@@ -199,6 +199,20 @@ function baixarLembretes(){
   const url=URL.createObjectURL(new Blob([['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Meu Planner//PT',...ev,'END:VCALENDAR'].join('\r\n')],{type:'text/calendar'}));
   const a=el('a',{href:url,download:'lembretes.ics'});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
 }
+let rMes=dia().slice(0,7),rDia=dia();
+function calRemedios(){
+  const meds=MEDS(),[a,m]=rMes.split('-').map(Number),n=new Date(a,m,0).getDate(),vz=(new Date(a,m-1,1).getDay()+6)%7;
+  const nome=(x,i)=>x.nome||'Remédio '+(i+1);
+  const grade=el('div',{className:'semana'},...['S','T','Q','Q','S','S','D'].map(t=>el('b',{textContent:t,style:'text-align:center'})),...Array.from({length:vz},()=>el('span')),...Array.from({length:n},(_,i)=>{
+    const k=`${rMes}-${String(i+1).padStart(2,'0')}`,q=meds.filter(x=>x.tomadas[k]).length,b=bt(String(i+1),()=>{rDia=k;render()});
+    b.disabled=k>dia();b.ariaLabel=`Dia ${i+1}: ${q} de ${meds.length} tomados`;
+    b.style.cssText='padding:6px 0;min-height:36px;'+(q===meds.length?'background:#62459A;color:#fff':q?'background:#C9B6E8;color:#2F1450':'')+(k===rDia?';outline:3px solid var(--titulo)':'')+(k>dia()?';opacity:.4':'');
+    return b}));
+  return card('🗓️ Calendário',el('div',{className:'row'},bt('‹',()=>{rMes=somaMes(rMes,-1);render()}),el('span',{textContent:new Date(a,m-1,15).toLocaleDateString('pt-BR',{month:'long',year:'numeric'}),style:'text-align:center'}),bt('›',()=>{rMes=somaMes(rMes,1);render()})),grade,
+    el('small',{textContent:'Roxo escuro: os dois tomados · roxo claro: só um',style:'display:block;margin:8px 0'}),
+    el('b',{textContent:br(rDia),style:'display:block;margin-bottom:6px'}),
+    el('div',{style:'display:grid;gap:6px'},...meds.map((x,i)=>bt((x.tomadas[rDia]?'✅ ':'⬜ ')+nome(x,i),()=>{x.tomadas[rDia]?delete x.tomadas[rDia]:x.tomadas[rDia]=x.hora||'ok';mudar()}))));
+}
 function remedios(){
   const cheio='display:block;width:100%;margin-top:4px';
   return [...MEDS().map((m,i)=>{const h=m.tomadas[dia()];
@@ -206,7 +220,7 @@ function remedios(){
         el('label',{},'Nome',campo('Nome do remédio',{value:m.nome,style:cheio,onchange:e=>{m.nome=e.target.value.trim();mudar()}})),
         el('label',{},'Horário',campo('Horário',{type:'time',value:m.hora,style:cheio,onchange:e=>{m.hora=e.target.value;mudar()}})),
         bt(h?`✅ Tomado hoje às ${h} (desfazer)`:'Tomei hoje',()=>{h?delete m.tomadas[dia()]:m.tomadas[dia()]=new Date().toTimeString().slice(0,5);mudar()},h?'':'p')))}),
-    card('🔔 Lembretes',el('p',{textContent:'Cria no calendário do celular um aviso diário para os dois remédios e para o anticoncepcional.'}),bt('Adicionar lembretes ao calendário',baixarLembretes,'p'))];
+    card('🔔 Lembretes',el('p',{textContent:'Cria no calendário do celular um aviso diário para os dois remédios e para o anticoncepcional.'}),bt('Adicionar lembretes ao calendário',baixarLembretes,'p')),calRemedios()];
 }
 function saude(){
   const aba=(k,t)=>{const b=bt(t,()=>{sAba=k;render()},sAba===k?'p':'');b.style.flex='1';return b};
