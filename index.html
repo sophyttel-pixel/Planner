@@ -134,6 +134,8 @@ function agendaHoje(){
   return card('📅 Meu dia',
     ...(l.length?l.map(x=>linha(x.i,x.t,x.e?.h||'Hoje')):[vazio('Nada no calendário hoje.')]),
     linha('🥐','Francês · dia '+f.aula,plano(f.aula).t.split(' (')[0],()=>ir('🥐 Francês B2')),
+    ...MEDS().filter(m=>!m.tomadas[dia()]).map((m,i)=>linha('💊',m.nome||'Remédio da manhã',(m.hora||'')+' · falta tomar',()=>{sAba='rem';ir('🩺 Saúde')})),
+    ...(CI().ac?.metodo==='Pílula'&&!CI().ac.tomadas[dia()]?[linha('💊','Anticoncepcional',(CI().ac.hora||'')+' · falta tomar',()=>{sAba='ciclo';ir('🩺 Saúde')})]:[]),
     linha('🏋️','Treino',treinou?'Registrado hoje ✅':'Ainda não registrado',()=>ir('🏋️ Treinos')),
     el('div',{style:'display:grid;gap:8px;margin-top:4px'},
       bt('+ Compromisso',()=>{cDia=dia();cMes=cDia.slice(0,7);ir('📅 Calendário')},'p'),
@@ -182,9 +184,37 @@ function anticoncepcional(){
     }
     itens.push(vazio('Se esquecer ou atrasar, siga a bula ou fale com o médico ou farmacêutico e use camisinha até confirmar. A camisinha é o que protege contra ISTs.'));
   }
+  if(a.metodo!=='Nenhum')itens.push(bt('🔔 Adicionar lembrete ao calendário',baixarLembretes));
   return card('💊 Anticoncepcional',el('div',{style:'display:grid;grid-template-columns:minmax(0,1fr);gap:10px'},...itens));
 }
+let sAba='ciclo';
+const MEDS=()=>S.meds||(S.meds=[{id:'r1',nome:'',hora:'08:00',tomadas:{}},{id:'r2',nome:'',hora:'08:00',tomadas:{}}]);
+function baixarLembretes(){
+  const limpa=t=>t.replace(/[\\;,]/g,'\\$&').replace(/\n/g,' ');
+  const ac=CI().ac,lista=MEDS().map((m,i)=>({uid:m.id,t:'💊 '+(m.nome||'Remédio '+(i+1)),d:dia(),h:m.hora,diario:true}));
+  if(ac?.metodo==='Pílula'&&ac.hora)lista.push({uid:'ac',t:'💊 '+(ac.nome||'Anticoncepcional'),d:dia(),h:ac.hora,diario:true});
+  else if(ac&&ac.metodo!=='Nenhum'&&ac.prox>=dia())lista.push({uid:'acprox',t:'💊 '+(ac.nome||'Anticoncepcional')+': dose ou troca',d:ac.prox,h:'09:00'});
+  const ev=lista.filter(x=>x.h).flatMap(x=>{const dt=x.d.replace(/-/g,'')+'T'+x.h.replace(':','')+'00';
+    return ['BEGIN:VEVENT','UID:'+x.uid+'@meuplanner','DTSTAMP:'+new Date().toISOString().replace(/[-:]|\.\d+/g,''),'DTSTART:'+dt,'DURATION:PT10M',...(x.diario?['RRULE:FREQ=DAILY']:[]),'SUMMARY:'+limpa(x.t),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+limpa(x.t),'TRIGGER:PT0M','END:VALARM','END:VEVENT']});
+  const url=URL.createObjectURL(new Blob([['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Meu Planner//PT',...ev,'END:VCALENDAR'].join('\r\n')],{type:'text/calendar'}));
+  const a=el('a',{href:url,download:'lembretes.ics'});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+function remedios(){
+  const cheio='display:block;width:100%;margin-top:4px';
+  return [...MEDS().map((m,i)=>{const h=m.tomadas[dia()];
+      return card('💊 '+(m.nome||'Remédio '+(i+1)),el('div',{style:'display:grid;grid-template-columns:minmax(0,1fr);gap:10px'},
+        el('label',{},'Nome',campo('Nome do remédio',{value:m.nome,style:cheio,onchange:e=>{m.nome=e.target.value.trim();mudar()}})),
+        el('label',{},'Horário',campo('Horário',{type:'time',value:m.hora,style:cheio,onchange:e=>{m.hora=e.target.value;mudar()}})),
+        bt(h?`✅ Tomado hoje às ${h} (desfazer)`:'Tomei hoje',()=>{h?delete m.tomadas[dia()]:m.tomadas[dia()]=new Date().toTimeString().slice(0,5);mudar()},h?'':'p')))}),
+    card('🔔 Lembretes',el('p',{textContent:'Cria no calendário do celular um aviso diário para os dois remédios e para o anticoncepcional.'}),bt('Adicionar lembretes ao calendário',baixarLembretes,'p'))];
+}
 function saude(){
+  const aba=(k,t)=>{const b=bt(t,()=>{sAba=k;render()},sAba===k?'p':'');b.style.flex='1';return b};
+  const abas=el('div',{className:'full',style:'display:flex;gap:8px'},aba('ciclo','🩸 Menstruação'),aba('rem','💊 Remédios'));
+  if(sAba==='rem')return [abas,...remedios()];
+  return [abas,...menstruacao()];
+}
+function menstruacao(){
   const c=CI(),p=previsao(),br2=d=>d.split('-').reverse().slice(0,2).join('/');
   const cores={m:'background:#62459A;color:#fff',p:'background:#E9D7FF;color:#2F1450;border:2px dashed #62459A',f:'background:#BFE3D8;color:#123D32',o:'background:#2F8F76;color:#fff'};
   let titulo='Registre sua menstruação',sub='Marque o primeiro dia para começar as previsões.';
