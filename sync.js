@@ -117,7 +117,7 @@ async function trazerGoogle(){
     const ate=new Date(de);ate.setDate(ate.getDate()+180);
     const itens=[];let pg='';
     do{const r=await agenda('GET','?'+new URLSearchParams({singleEvents:true,orderBy:'startTime',maxResults:250,timeMin:de.toISOString(),timeMax:ate.toISOString(),...(pg&&{pageToken:pg})}),null,t);itens.push(...(r.items||[]));pg=r.nextPageToken}while(pg);
-    const doApp=new Set((S.events||[]).filter(e=>!e.gid).map(idGoogle));
+    const doApp=new Set([...(S.events||[]).filter(e=>!e.gid),...itensPlanner().map(x=>x.o).filter(o=>o.id)].map(idGoogle));
     const novos=itens.filter(i=>i.status!=='cancelled'&&!doApp.has(i.id)).map(i=>{
       const d=i.start.dateTime?new Date(i.start.dateTime):null,nome=i.summary||'Sem título',prova=/^prova:\s*/i;
       return {id:'g'+i.id,gid:i.id,g:true,date:d?d.toLocaleDateString('sv'):i.start.date,h:d?d.toTimeString().slice(0,5):'',t:nome.replace(prova,''),...(prova.test(nome)&&{tipo:'Prova'})}});
@@ -126,6 +126,29 @@ async function trazerGoogle(){
     mudar();alerta(novos.length?`Trouxe ${novos.length} compromisso(s) do Google Agenda.`:'Nenhum compromisso novo nos próximos 6 meses.');
   }catch(x){alerta(x.code===403?'O Google recusou. Permita o acesso à agenda e confira se a Google Calendar API está ativada.':'Não consegui buscar no Google Agenda ('+(x.code||'sem conexão')+').')}
 }
+/* tarefas e prioridades do planner + compromissos do app */
+const itensPlanner=()=>[...S.tasks.map(t=>({o:t,date:t.date,t:t.t})),...Object.entries(S.semanas||{}).flatMap(([wk,w])=>w.pri.map(p=>({o:p,date:wk<dia()&&dia(-6)<=wk?dia():wk,t:'⭐ '+p.t})))];
+let enviando=false;
+async function sincronizarGoogle(quieto){
+  if(enviando)return;
+  if(!window.firebase)return quieto||alerta('Sem internet para falar com o Google Agenda.');
+  enviando=true;
+  try{
+    const itens=itensPlanner();itens.forEach(x=>x.o.id||(x.o.id=id()));
+    const tar=itens.filter(x=>!x.o.g&&!x.o.d&&x.date>=dia()),ev=(S.events||[]).filter(e=>!e.g&&!e.gid&&e.date>=dia());
+    const vivos=new Set(itens.map(x=>x.o.id)),apagar=(S.enviados||[]).filter(i=>!vivos.has(i));
+    if(tar.length||ev.length||apagar.length){
+      const t=await tokenGoogle();
+      for(const e of ev){await agenda('POST','',corpoEvento(e),t);e.g=true}
+      for(const x of tar){await agenda('POST','',corpoEvento({id:x.o.id,date:x.date,t:x.t}),t);x.o.g=true;(S.enviados||(S.enviados=[])).push(x.o.id)}
+      for(const i of apagar){await agenda('DELETE','/'+idGoogle({id:i}),null,t);S.enviados=S.enviados.filter(v=>v!==i)}
+      salvar();if(!quieto){mudar();alerta(`Google Agenda atualizado: ${tar.length+ev.length} enviado(s)${apagar.length?', '+apagar.length+' apagado(s)':''}.`)}
+    }else if(!quieto)alerta('Está tudo no Google Agenda. Nada novo para enviar.');
+  }catch(x){if(!quieto)falhaAgenda(x)}
+  finally{enviando=false}
+}
+/* depois de autorizado, envia sozinho enquanto a permissão valer (cerca de 55 min) */
+setInterval(()=>{if(ficha&&ficha.ate>Date.now())sincronizarGoogle(true)},5000);
 async function removerGoogle(e){
   try{await agenda('DELETE','/'+idGoogle(e),null,await tokenGoogle())}catch{alerta('Apaguei no app, mas não no Google Agenda. Apague lá também.')}
 }
