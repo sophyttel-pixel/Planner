@@ -64,7 +64,7 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;box-si
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="sync.js"></script>
 <script>
-const MENU={'Dia a dia':['🏠 Início','🗓️ Planner semanal','📅 Calendário','💰 Finanças'],'Estudos':['🐾 Medicina Veterinária','🥐 Francês B2','📚 Leitura'],'Corpo':['🩺 Saúde','🏋️ Treinos'],'Meus dados':['💾 Backup']};
+const MENU={'Dia a dia':['🏠 Início','🗓️ Planner semanal','📅 Calendário','💰 Finanças'],'Estudos':['🐾 Medicina Veterinária','🥐 Francês B2','📚 Leitura'],'VetJr':['🤝 VetJr'],'Corpo':['🩺 Saúde','🏋️ Treinos'],'Meus dados':['💾 Backup']};
 const ETAPA2=['💰 Finanças','🐾 Medicina Veterinária','🥐 Francês B2','🏋️ Treinos'];
 const $=s=>document.querySelector(s);
 const el=(t,p={},...f)=>{const e=Object.assign(document.createElement(t),p);e.append(...f);return e};
@@ -223,6 +223,51 @@ function remedios(){
         bt(h?`✅ Tomado hoje às ${h} (desfazer)`:'Tomei hoje',()=>{h?delete m.tomadas[dia()]:m.tomadas[dia()]=new Date().toTimeString().slice(0,5);mudar()},h?'':'p')))}),
     card('🔔 Lembretes',el('p',{textContent:'Cria no calendário do celular um aviso diário para os dois remédios e para o anticoncepcional.'}),bt('Adicionar lembretes ao calendário',baixarLembretes,'p')),calRemedios()];
 }
+let vAba='sem',vSem=0;
+const vAbertos=new Set();
+function dobra(chave,titulo,sub,...filhos){
+  const d=el('details',{className:'c',open:vAbertos.has(chave)},el('summary',{style:'cursor:pointer'},el('b',{textContent:titulo,style:'font:700 1.2rem Georgia,serif;color:var(--titulo)'}),...(sub?[el('small',{textContent:sub,style:'display:block;opacity:.75'})]:[])),el('div',{style:'margin-top:10px'},...filhos));
+  d.ontoggle=()=>d.open?vAbertos.add(chave):vAbertos.delete(chave);
+  return d;
+}
+function recolhe(chave,titulo,...filhos){
+  const d=el('details',{open:vAbertos.has(chave)},el('summary',{textContent:titulo,style:'cursor:pointer;padding:6px 0;font-weight:700'}),el('div',{style:'display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:6px'},...filhos));
+  d.ontoggle=()=>d.open?vAbertos.add(chave):vAbertos.delete(chave);
+  return d;
+}
+function vetjr(){
+  const V=S.vj||(S.vj={proj:[],dem:[]}),cheio='display:block;width:100%;margin-top:4px',grade='display:grid;grid-template-columns:minmax(0,1fr);gap:8px';
+  const aba=(k,t)=>{const b=bt(t,()=>{vAba=k;render()},vAba===k?'p':'');b.style.flex='1';return b};
+  const abas=el('div',{className:'full',style:'display:flex;gap:8px'},aba('sem','🗓️ Demandas'),aba('proj','📁 Projetos e eventos'));
+  const item=(x,extra)=>{const p=V.proj.find(p=>p.id===x.proj),apaga=bt('✕',()=>{V.dem.splice(V.dem.indexOf(x),1);mudar()});apaga.ariaLabel='Apagar';apaga.style.cssText='padding:2px 8px;background:none;min-height:0';
+    return el('div',{style:'display:flex;align-items:center;gap:8px;padding:8px;border-radius:10px;border-left:4px solid #9B6FD0;background:var(--bg)'},
+      el('input',{type:'checkbox',checked:x.d,ariaLabel:'Concluir '+x.t,onchange:()=>{x.d=!x.d;mudar()},style:'width:20px;height:20px;flex:none;margin:0;accent-color:#62459A'}),
+      el('span',{style:'flex:1;min-width:0;overflow-wrap:anywhere'},el('span',{textContent:x.t,style:x.d?'text-decoration:line-through;opacity:.6':''}),el('small',{textContent:extra(x,p),style:'display:block;opacity:.7'})),apaga)};
+  const nova=(texto,data,proj)=>{if(!texto.trim())return alerta('Escreva a demanda.');if(!data)return alerta('Escolha o dia.');V.dem.push({id:id(),t:texto.trim(),dia:data,proj,d:false});mudar()};
+  if(vAba==='proj'){
+    const nome=campo('Ex.: SIMEVET',{ariaLabel:'Nome do projeto ou evento',style:cheio}),data=campo('Data',{type:'date',style:cheio});
+    const resp=campo('Nome da pessoa',{ariaLabel:'Responsável',style:cheio});
+    const tipo=opc('Tipo',[['Projeto','Projeto'],['Evento','Evento']]);tipo.style.cssText=cheio;
+    const criar=dobra('novo','➕ Novo projeto ou evento','',el('div',{style:grade},el('label',{},'Nome',nome),el('label',{},'Tipo',tipo),el('label',{},'Data (opcional)',data),el('label',{},'Responsável (opcional)',resp),
+      bt('Adicionar',()=>{if(!nome.value.trim())return alerta('Escreva o nome.');V.proj.push({id:id(),t:nome.value.trim(),tipo:tipo.value,data:data.value,resp:resp.value.trim()});vAbertos.delete('novo');mudar()},'p')));
+    return [abas,criar,...V.proj.map(p=>{
+      const t=campo('Nova demanda',{ariaLabel:'Nova demanda de '+p.t,style:cheio}),d=campo('Dia',{type:'date',value:dia(),style:cheio});
+      return dobra(p.id,(p.tipo==='Evento'?'🎉 ':'📁 ')+p.t,[p.data?p.data.split('-').reverse().join('/'):'',p.resp?'Responsável: '+p.resp:''].filter(Boolean).join(' · '),
+        el('div',{style:grade},...(p.resp?[]:[(()=>{const r=campo('Nome da pessoa',{ariaLabel:'Responsável por '+p.t,style:cheio});return el('div',{style:grade},el('label',{},'Responsável',r),bt('Salvar responsável',()=>{if(!r.value.trim())return alerta('Escreva o nome.');p.resp=r.value.trim();mudar()}))})()]),
+          ...V.dem.filter(x=>x.proj===p.id).sort((a,b)=>a.dia.localeCompare(b.dia)).map(x=>item(x,x=>br(x.dia))),
+          recolhe(p.id+':d','➕ Nova demanda',el('label',{},'Demanda',t),el('label',{},'Dia',d),bt('Adicionar à semana',()=>{vAbertos.delete(p.id+':d');nova(t.value,d.value,p.id)},'p')),
+          apagar('Excluir '+p.tipo.toLowerCase(),()=>{V.proj.splice(V.proj.indexOf(p),1);V.dem.forEach(x=>{if(x.proj===p.id)x.proj=''})})))})];
+  }
+  const ini=somaDias(semana(),vSem*7),dias=[0,1,2,3,4,5,6].map(i=>somaDias(ini,i));
+  const nav=el('section',{className:'c full'},el('div',{className:'row'},bt('‹',()=>{vSem--;render()}),el('b',{textContent:`${br(dias[0])} a ${br(dias[6])}`,style:'text-align:center'}),bt('›',()=>{vSem++;render()})));
+  return [abas,nav,...dias.map(k=>{
+    const nome=new Date(k+'T12:00').toLocaleDateString('pt-BR',{weekday:'long'});
+    const t=campo('+ nova demanda',{ariaLabel:'Nova demanda em '+nome,style:cheio});
+    const sel=opc('Projeto ou evento',[['','Sem projeto'],...V.proj.map(p=>[p.id,p.t])]);sel.style.cssText=cheio;
+    t.onkeydown=e=>{if(e.key==='Enter')nova(t.value,k,sel.value)};
+    return card(`${nome[0].toUpperCase()+nome.slice(1)} · ${br(k)}`,el('div',{style:grade},...V.dem.filter(x=>x.dia===k).map(x=>item(x,(x,p)=>p?p.t+(p.resp?' · '+p.resp:''):'')),recolhe(k,'➕ Nova demanda',t,...(V.proj.length?[sel]:[]),bt('Adicionar',()=>nova(t.value,k,sel.value)))));
+  })];
+}
 function saude(){
   const aba=(k,t)=>{const b=bt(t,()=>{sAba=k;render()},sAba===k?'p':'');b.style.flex='1';return b};
   const abas=el('div',{className:'full',style:'display:flex;gap:8px'},aba('ciclo','🩸 Menstruação'),aba('rem','💊 Remédios'));
@@ -264,7 +309,7 @@ function inicio(){
   const hero=el('section',{className:'c hero full'},
     el('h1',{textContent:new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}),
     el('div',{textContent:`${hoje.filter(t=>!t.d).length} tarefas pendentes`}));
-  const atalhos=el('div',{className:'atalhos full'},...['🩺 Saúde','📚 Leitura','🐾 Medicina Veterinária','🥐 Francês B2','🏋️ Treinos','💰 Finanças','📅 Calendário'].map(p=>el('button',{textContent:p,onclick:()=>ir(p)})));
+  const atalhos=el('div',{className:'atalhos full'},...['🤝 VetJr','🩺 Saúde','📚 Leitura','🐾 Medicina Veterinária','🥐 Francês B2','🏋️ Treinos','💰 Finanças','📅 Calendário'].map(p=>el('button',{textContent:p,onclick:()=>ir(p)})));
   const tarefas=card('✅ Tarefas de hoje',...(hoje.length?hoje.map(t=>item(t.t,t.d,()=>{t.d=!t.d;t.date=dia()},S.tasks,t)):[vazio('Dia livre por enquanto. O que você quer resolver hoje?')]),novo('Nova tarefa',v=>S.tasks.push({id:id(),t:v,date:dia(),d:false})));
   return [hero,agendaHoje(),tarefas,atalhos];
 }
@@ -294,7 +339,7 @@ function render(){
   for(const [g,ps] of Object.entries(MENU)){
     nav.append(el('p',{textContent:g}),...ps.map(p=>el('button',{textContent:p,ariaCurrent:p===pag?'page':null,onclick:()=>ir(p)})));
   }
-  const corpo=pag==='🩺 Saúde'?saude():pag==='🏠 Início'?inicio():pag==='📚 Leitura'?leitura():pag==='🐾 Medicina Veterinária'?estudos():pag==='🥐 Francês B2'?frances():pag==='💰 Finanças'?financas():pag==='🏋️ Treinos'?treinos():pag==='🗓️ Planner semanal'?planner():pag==='📅 Calendário'?calendario():pag==='💾 Backup'?[backup(),motorCard()]:[card(pag,vazio(`Este cantinho chega na etapa ${ETAPA2.includes(pag)?2:3}. Enquanto isso, que tal ver suas tarefas?`),el('button',{className:'p',textContent:'Ir para o Início',onclick:()=>ir('🏠 Início')}))];
+  const corpo=pag==='🤝 VetJr'?vetjr():pag==='🩺 Saúde'?saude():pag==='🏠 Início'?inicio():pag==='📚 Leitura'?leitura():pag==='🐾 Medicina Veterinária'?estudos():pag==='🥐 Francês B2'?frances():pag==='💰 Finanças'?financas():pag==='🏋️ Treinos'?treinos():pag==='🗓️ Planner semanal'?planner():pag==='📅 Calendário'?calendario():pag==='💾 Backup'?[backup(),motorCard()]:[card(pag,vazio(`Este cantinho chega na etapa ${ETAPA2.includes(pag)?2:3}. Enquanto isso, que tal ver suas tarefas?`),el('button',{className:'p',textContent:'Ir para o Início',onclick:()=>ir('🏠 Início')}))];
   if(pag!=='💾 Backup'&&pag==='🏠 Início')corpo.push(el('button',{className:'full',textContent:'💾 Backup e restaurar',onclick:()=>ir('💾 Backup')}));
   if(aviso)corpo.unshift(el('p',{className:'c hero full',role:'alert',textContent:aviso}));
   $('#main').replaceChildren(...corpo);
