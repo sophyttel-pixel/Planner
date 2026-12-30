@@ -253,7 +253,7 @@ function vetjr(){
     return [abas,criar,...V.proj.map(p=>{
       const t=campo('Nova demanda',{ariaLabel:'Nova demanda de '+p.t,style:cheio}),d=campo('Dia',{type:'date',value:dia(),style:cheio});
       return dobra(p.id,(p.tipo==='Evento'?'🎉 ':'📁 ')+p.t,[p.data?p.data.split('-').reverse().join('/'):'',p.resp?'Responsável: '+p.resp:''].filter(Boolean).join(' · '),
-        el('div',{style:grade},...(p.resp?[]:[(()=>{const r=campo('Nome da pessoa',{ariaLabel:'Responsável por '+p.t,style:cheio});return el('div',{style:grade},el('label',{},'Responsável',r),bt('Salvar responsável',()=>{if(!r.value.trim())return alerta('Escreva o nome.');p.resp=r.value.trim();mudar()}))})()]),
+        el('div',{style:grade},(()=>{const r=campo('Nome da pessoa',{ariaLabel:'Responsável por '+p.t,value:p.resp||'',style:cheio});return recolhe(p.id+':r','✏️ Editar responsável',el('label',{},'Responsável',r),bt('Salvar responsável',()=>{p.resp=r.value.trim();vAbertos.delete(p.id+':r');mudar()},'p'))})(),
           ...V.dem.filter(x=>x.proj===p.id).sort((a,b)=>a.dia.localeCompare(b.dia)).map(x=>item(x,x=>br(x.dia))),
           recolhe(p.id+':d','➕ Nova demanda',el('label',{},'Demanda',t),el('label',{},'Dia',d),bt('Adicionar à semana',()=>{vAbertos.delete(p.id+':d');nova(t.value,d.value,p.id)},'p')),
           apagar('Excluir '+p.tipo.toLowerCase(),()=>{V.proj.splice(V.proj.indexOf(p),1);V.dem.forEach(x=>{if(x.proj===p.id)x.proj=''})})))})];
