@@ -122,6 +122,7 @@ async function trazerGoogle(){
       const d=i.start.dateTime?new Date(i.start.dateTime):null,nome=i.summary||'Sem título',prova=/^prova:\s*/i;
       return {id:'g'+i.id,gid:i.id,g:true,date:d?d.toLocaleDateString('sv'):i.start.date,h:d?d.toTimeString().slice(0,5):'',t:nome.replace(prova,''),...(prova.test(nome)&&{tipo:'Prova'})}});
     const ids=new Set(novos.map(e=>e.gid));
+    const feitos=new Set((S.events||[]).filter(e=>e.gid&&e.done).map(e=>e.gid));novos.forEach(e=>{if(feitos.has(e.gid))e.done=true});
     S.events=[...(S.events||[]).filter(e=>!e.gid||(e.date<dia()&&!ids.has(e.gid))),...novos];
     mudar();alerta(novos.length?`Trouxe ${novos.length} compromisso(s) do Google Agenda.`:'Nenhum compromisso novo nos próximos 6 meses.');
   }catch(x){alerta(x.code===403?'O Google recusou. Permita o acesso à agenda e confira se a Google Calendar API está ativada.':'Não consegui buscar no Google Agenda ('+(x.code||'sem conexão')+').')}
