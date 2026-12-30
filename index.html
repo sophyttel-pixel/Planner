@@ -321,7 +321,7 @@ function inicio(){
   const tarefas=card('✅ Tarefas de hoje',...(hoje.length?hoje.map(t=>item(t.t,t.d,()=>{t.d=!t.d;t.date=dia()},S.tasks,t)):[vazio('Dia livre por enquanto. O que você quer resolver hoje?')]),novo('Nova tarefa',v=>S.tasks.push({id:id(),t:v,date:dia(),d:false})));
   const vj=demandasVj().filter(x=>x.dia===dia()||(!x.d&&x.dia<dia()));
   const demandas=card('🤝 Demandas da VetJr',...(vj.length?vj.map(linhaVj):[vazio('Nenhuma demanda da VetJr para hoje.')]),bt('Abrir VetJr',()=>ir('🤝 VetJr')));
-  return [hero,demandas,agendaHoje(),tarefas,atalhos];
+  return [hero,agendaHoje(),tarefas,demandas,atalhos];
 }
 async function exportar(){
   try{
