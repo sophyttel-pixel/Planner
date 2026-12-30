@@ -304,6 +304,14 @@ function menstruacao(){
   const hist=card('📚 Histórico',...(p?[...p.r].reverse().map(x=>el('div',{className:'row'},el('span',{textContent:`${br2(x.ini)}/${x.ini.slice(0,4)}${x.fim?' a '+br2(x.fim):''}`}),apagar('✕',()=>c.reg.splice(c.reg.indexOf(x),1)))):[vazio('Nenhum registro ainda.')]));
   return [hero,registrar,anticoncepcional(),prev,cal,hist].filter(Boolean);
 }
+const demandasVj=()=>S.vj?.dem||[];
+function linhaVj(x){
+  const p=(S.vj.proj||[]).find(p=>p.id===x.proj),atras=!x.d&&x.dia<dia();
+  const info=['🤝 VetJr',p?.t,p?.resp,atras?'atrasada de '+x.dia.split('-').reverse().slice(0,2).join('/'):''].filter(Boolean).join(' · ');
+  return el('div',{style:'display:flex;align-items:center;gap:8px;padding:8px;margin-bottom:6px;border-radius:10px;border-left:4px solid #2F8F76;background:var(--bg)'},
+    el('input',{type:'checkbox',checked:!!x.d,ariaLabel:'Concluir '+x.t,onchange:()=>{x.d=!x.d;mudar()},style:'width:20px;height:20px;flex:none;margin:0;accent-color:#62459A'}),
+    el('span',{style:'flex:1;min-width:0;overflow-wrap:anywhere'},el('span',{textContent:x.t,style:x.d?'text-decoration:line-through;opacity:.6':''}),el('small',{textContent:info,style:'display:block;opacity:.7'})));
+}
 function inicio(){
   const hoje=S.tasks.filter(t=>t.date===dia()||(!t.d&&t.date<dia()));
   const hero=el('section',{className:'c hero full'},
@@ -311,7 +319,9 @@ function inicio(){
     el('div',{textContent:`${hoje.filter(t=>!t.d).length} tarefas pendentes`}));
   const atalhos=el('div',{className:'atalhos full'},...['🤝 VetJr','🩺 Saúde','📚 Leitura','🐾 Medicina Veterinária','🥐 Francês B2','🏋️ Treinos','💰 Finanças','📅 Calendário'].map(p=>el('button',{textContent:p,onclick:()=>ir(p)})));
   const tarefas=card('✅ Tarefas de hoje',...(hoje.length?hoje.map(t=>item(t.t,t.d,()=>{t.d=!t.d;t.date=dia()},S.tasks,t)):[vazio('Dia livre por enquanto. O que você quer resolver hoje?')]),novo('Nova tarefa',v=>S.tasks.push({id:id(),t:v,date:dia(),d:false})));
-  return [hero,agendaHoje(),tarefas,atalhos];
+  const vj=demandasVj().filter(x=>x.dia===dia()||(!x.d&&x.dia<dia()));
+  const demandas=card('🤝 Demandas da VetJr',...(vj.length?vj.map(linhaVj):[vazio('Nenhuma demanda da VetJr para hoje.')]),bt('Abrir VetJr',()=>ir('🤝 VetJr')));
+  return [hero,demandas,agendaHoje(),tarefas,atalhos];
 }
 async function exportar(){
   try{
@@ -1946,7 +1956,7 @@ function planner(){
   const dias=[0,1,2,3,4,5,6].map(i=>{const d=new Date(ini);d.setDate(d.getDate()+i);return d});
   const wk=iso(dias[0]),W=(S.semanas||(S.semanas={}))[wk]||{pri:[],nota:''},grava=()=>{S.semanas[wk]=W};
   const curta=d=>d.toLocaleDateString('pt-BR',{day:'numeric',month:'short'});
-  const todas=S.tasks.filter(t=>dias.some(d=>iso(d)===t.date)),feitas=todas.filter(t=>t.d).length,pct=todas.length?Math.round(feitas*100/todas.length):0;
+  const todas=[...S.tasks.filter(t=>dias.some(d=>iso(d)===t.date)),...demandasVj().filter(x=>dias.some(d=>iso(d)===x.dia))],feitas=todas.filter(t=>t.d).length,pct=todas.length?Math.round(feitas*100/todas.length):0;
   const marcar=(t,fn)=>el('input',{type:'checkbox',checked:!!t.d,ariaLabel:'Concluir '+t.t,onchange:fn,style:'width:20px;height:20px;flex:none;margin:0;accent-color:#62459A'});
   const texto_=t=>el('span',{textContent:t.t,style:'flex:1;min-width:0;overflow-wrap:anywhere'+(t.d?';text-decoration:line-through;opacity:.6':'')});
   const xis=fn=>{const x=bt('✕',fn);x.ariaLabel='Apagar';x.style.cssText='padding:2px 8px;background:none;min-height:0';return x};
@@ -1962,12 +1972,13 @@ function planner(){
   const cores=['#E9D7FF','#DDBBFF','#CDB4F0','#EBCBEF','#D5C6FF','#F3D9F5','#C9B6E8'];
   const dCards=dias.map((d,n)=>{
     const k=iso(d),l=S.tasks.filter(t=>t.date===k).sort((a,b)=>(a.pr??1)-(b.pr??1));
+    const vj=demandasVj().filter(x=>x.dia===k),doDiaTodo=[...l,...vj];
     const nome=d.toLocaleDateString('pt-BR',{weekday:'long'});
     const topo=el('div',{style:`display:flex;align-items:center;gap:10px;padding:10px 12px;color:#2F1450;background:${cores[n]}`},
       el('b',{textContent:d.getDate(),style:'background:#fff;border-radius:50%;width:38px;height:38px;display:flex;align-items:center;justify-content:center;flex:none'}),
       el('div',{style:'flex:1'},el('b',{textContent:nome[0].toUpperCase()+nome.slice(1),style:'display:block;font:700 1.2rem Georgia,serif'}),el('small',{textContent:d.toLocaleDateString('pt-BR',{month:'short'})+(k===dia()?' · hoje':'')})),
-      el('small',{textContent:`${l.filter(t=>t.d).length}/${l.length}`,style:'background:#fff;border-radius:12px;padding:2px 8px'}));
-    const corpo=el('div',{style:'padding:10px'},...l.map(t=>el('div',{style:linha},marcar(t,()=>{t.d=!t.d;mudar()}),texto_(t),xis(()=>{S.tasks.splice(S.tasks.indexOf(t),1);mudar()}))),
+      el('small',{textContent:`${doDiaTodo.filter(t=>t.d).length}/${doDiaTodo.length}`,style:'background:#fff;border-radius:12px;padding:2px 8px'}));
+    const corpo=el('div',{style:'padding:10px'},...vj.map(linhaVj),...l.map(t=>el('div',{style:linha},marcar(t,()=>{t.d=!t.d;mudar()}),texto_(t),xis(()=>{S.tasks.splice(S.tasks.indexOf(t),1);mudar()}))),
       adiciona('+ adicionar tarefa',v=>S.tasks.push({id:id(),t:v,date:k,d:false,pr:1})));
     return el('section',{style:'background:var(--card);border-radius:18px;overflow:hidden'},topo,corpo);
   });
