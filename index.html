@@ -2034,9 +2034,18 @@ function calendario(){
   const adicionar=v=>{if(freq.value!=='0'&&!fimRep.value)return alerta('Escolha a data em "Repetir até".');const dias=varios.open&&marcados.size?[...marcados].sort():[cDia];const todos=repetir(dias),serie=todos.length>1?id():undefined;const novos=todos.map(date=>({id:id(),serie,date,tipo:tipo.value.trim(),t:v,h:hora.value,ant:+ant.value}));S.events.push(...novos);cDia=novos[0].date;cMes=cDia.slice(0,7);enviarGoogle(novos)};
   const campoNome=novo('O que vai ser?',adicionar);
   varios.append(bt('Marcar estes dias',()=>{if(!marcados.size)return diz('Toque em pelo menos um dia.');adicionar(campoNome.querySelector('input').value.trim()||tipo.value.trim()||'Plantão');mudar()},'p'));
-  const det=card('📌 '+cDia.split('-').reverse().join('/'),...(l.length?l.map(x=>el('div',{className:'row'},el('span',{textContent:`${x.i} ${x.e?.h?x.e.h+' · ':''}${x.t}`}),...(x.e?.gid?[el('span',{textContent:'do Google'})]:x.e?[x.e.g?el('span',{textContent:'no Google ✓'}):bt('📤',()=>enviarGoogle([x.e]),'x'),apagar('✕',()=>{S.events.splice(S.events.indexOf(x.e),1);if(x.e.g)removerGoogle(x.e)}),...(x.e.serie?[apagar('✕ série',async()=>{const g=S.events.filter(e=>e.serie===x.e.serie);S.events=S.events.filter(e=>e.serie!==x.e.serie);for(const e of g)if(e.g)await removerGoogle(e)})]:[])]:[]))):[vazio('Nada marcado neste dia.')]),bloco('Categoria',tipo),bloco('Horário (opcional)',hora),bloco('Aviso',ant),varios,bloco('Repetição',freq),bloco('Repetir até',fimRep),campoNome,vazio('O evento vai para a sua Google Agenda. Se uma janela do Google abrir, escolha a mesma conta e permita.'),aviso,...(futuros.some(e=>!e.g&&e.id&&S.events?.includes(e))?[bt('Enviar pendentes ao Google',()=>enviarGoogle(futuros.filter(e=>!e.g&&S.events.includes(e))))]:[]));
+  for(const c of [tipo,hora,ant,freq,fimRep,de,ate])c.style.cssText='display:block;width:100%;min-width:0;margin-top:4px';
+  const titulo=t=>el('b',{textContent:t,style:'display:block;margin:18px 0 4px;color:var(--titulo)'});
+  const pendentes=futuros.filter(e=>!e.g&&e.id&&S.events?.includes(e));
+  const det=card('📌 '+cDia.split('-').reverse().join('/'),...(l.length?l.map(x=>el('div',{className:'row',style:'padding:8px 10px;margin:6px 0;border-radius:10px;border-left:4px solid #9B6FD0;background:var(--bg)'},el('span',{style:'flex:1;min-width:0;overflow-wrap:anywhere',textContent:`${x.i} ${x.e?.h?x.e.h+' · ':''}${x.t}`}),...(x.e?.gid?[el('span',{textContent:'do Google'})]:x.e?[x.e.g?el('span',{textContent:'no Google ✓'}):bt('📤',()=>enviarGoogle([x.e]),'x'),apagar('✕',()=>{S.events.splice(S.events.indexOf(x.e),1);if(x.e.g)removerGoogle(x.e)}),...(x.e.serie?[apagar('✕ série',async()=>{const g=S.events.filter(e=>e.serie===x.e.serie);S.events=S.events.filter(e=>e.serie!==x.e.serie);for(const e of g)if(e.g)await removerGoogle(e)})]:[])]:[]))):[vazio('Nada marcado neste dia.')]),
+    titulo('➕ Novo evento'),bloco('Categoria',tipo),
+    el('div',{style:'display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px'},bloco('Horário (opcional)',hora),bloco('Aviso',ant)),
+    varios,recolhe('cal:rep','🔁 Repetir',bloco('Repetição',freq),bloco('Repetir até',fimRep)),
+    campoNome,
+    recolhe('cal:google','⚙️ Google Agenda e notificações',vazio('Os eventos vão para a sua Google Agenda. Se uma janela do Google abrir, escolha a mesma conta e permita.'),aviso,
+      ...(pendentes.length?[bt('Enviar pendentes ao Google',()=>enviarGoogle(pendentes))]:[]),
+      bt('📤 Enviar para o Google Agenda',()=>sincronizarGoogle(),'p'),bt('🔄 Puxar do Google Agenda',()=>trazerGoogle(),'p')));
   det.classList.add('full');
-  det.append(bt('📤 Enviar para o Google Agenda',()=>sincronizarGoogle(),'p'),' ',bt('🔄 Puxar do Google Agenda',()=>trazerGoogle(),'p'));
   return [topo,det];
 }
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
