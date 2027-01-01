@@ -221,7 +221,33 @@ function ckComTeoria(semana,m,p,antes){
   ts.splice(pos,1,...vez.map((x,k)=>{const d=ckUnidade(x.n,x.i);return {id:x.id,lic:['teo',x.n,x.i],min:Math.floor(min/vez.length)+(k<min%vez.length?1:0),
     t:'Teoria: '+(d?d.querySelector('summary').textContent:x.n),txt:'Leia e faça os exercícios antes de ver as respostas.'}}));
 }
+/* Cahier por módulo: [primeira aula, última aula] */
+const CK_CAHIER={5:[1,12],6:[13,48],7:[49,84],8:[85,144]};
+/* livro do aluno (Édito B2, 4ª ed.): início de cada unidade; cada uma é dividida nas 9 aulas do Cahier */
+const CK_LIVRO=[11,25,41,55,71,85,101,115,131,145,161,175,189];
+/* unidade 1 dividida pelo conteúdo das páginas */
+const CK_U1=['11-12: testemunhos de jovens sobre ecologia','13: ecofeminismo (áudio e escrita) e consumo','14-15: dar opinião, concordar e discordar','16: reduzir o plástico e áudio do vizinho','17-18: jogar fora ou reciclar, e biodiversidade','19-20: fundos marinhos (vídeo) e como argumentar','21: espécies ameaçadas e tartarugas (áudio)','22: vocabulário do meio ambiente','23-24: revisão da unidade e atividade de mediação'];
+const ckLivro=n=>{if(n<13)return '';if(n<=21){const [p,t]=CK_U1[n-13].split(': ');return `Livro p. ${p}: ${t}. `}if(n>120)return n<=132?'Livro: DELF branco, a partir da p. 189. ':'';
+  const u=Math.floor((n-13)/9),k=(n-13)%9,ini=CK_LIVRO[u],t=CK_LIVRO[u+1]-ini,a=ini+Math.floor(k*t/9),b=ini+Math.floor((k+1)*t/9)-1;
+  return `Livro: unidade ${u+1}, p. ${a===b?a:a+'-'+b}. `};
+/* terça, quinta e sábado dão o tempo para o Cahier */
+function ckComCahier(semana,m,p,antes){
+  if(!CK_CAHIER[m])return;
+  const [a,b]=CK_CAHIER[m],porSemana=Math.ceil((b-a+1)/Math.ceil(MODS[m][2]/p.h));
+  const vez=[];for(let n=a;n<=b&&vez.length<porSemana;n++)if(cah(n)&&!antes.has('cah-'+n))vez.push(n);
+  const vagas=[[1,['Criar cartões de memória','Testar os cartões']],[3,['Ler o texto do módulo','Resumir em 3 frases']],[5,['Refazer os exercícios da semana']]];
+  const por=Math.ceil(vez.length/3);
+  vagas.forEach(([d,nomes],k)=>{
+    const itens=vez.slice(k*por,(k+1)*por),ts=semana[d].ts,fora=ts.filter(x=>nomes.includes(x.t));
+    if(!itens.length||!fora.length)return;
+    const min=fora.reduce((t,x)=>t+x.min,0),pos=ts.indexOf(fora[0]);
+    semana[d].ts=ts.filter(x=>!fora.includes(x));
+    semana[d].ts.splice(pos,0,...itens.map((n,i)=>({id:'cah-'+n,lic:['cah',n],min:Math.floor(min/itens.length)+(i<min%itens.length?1:0),
+      t:`Cahier, aula ${n} (p. ${[...new Set(cah(n).p.split('-'))].join('-')})`,txt:ckLivro(n)+'Depois faça os exercícios do Cahier e confira no gabarito.'})));
+  });
+}
 function licaoTela(){
+  if(ckLic&&ckLic[0]==='cah'){F().aula=ckLic[1];return [bt('← Voltar ao checklist',()=>{frAba='Hoje';render();scrollTo(0,0)},'p full'),leitorCard(cah(ckLic[1]))]}
   const d=ckLic&&(ckLic[0]==='teo'?ckUnidade(ckLic[1],ckLic[2]):ckLicoes(ckLic[0])[ckLic[1]]),volta=bt('← Voltar ao checklist',()=>{frAba='Hoje';render();scrollTo(0,0)},'p full');
   if(!d)return [volta];
   d.open=true;return [volta,d,bt('← Voltar ao checklist',()=>{frAba='Hoje';render();scrollTo(0,0)},'full')];
@@ -255,6 +281,7 @@ function hojeTela(){
     return {id:d+'-'+i,t,s,min:Math.round(acum*escala)-a,txt:txt.replace('{r12}',regras.slice(0,2).join(' e ')).replace('{r34}',regras.slice(2,4).join(' e ')||'Formato da prova')}})}));
   ckComLicoes(semana,m,p,f,chave);
   ckComTeoria(semana,m,p,new Set(Object.entries(f.check).filter(([k])=>k<chave).flatMap(([,v])=>Object.keys(v))));
+  ckComCahier(semana,m,p,new Set(Object.entries(f.check).filter(([k])=>k<chave).flatMap(([,v])=>Object.keys(v))));
   const soma=ts=>ts.reduce((s,x)=>s+(ok[x.id]?x.min:0),0);
   const feito=semana.reduce((s,d)=>s+soma(d.ts),0),meta=p.h*60;
   const hojeN=(new Date().getDay()+6)%7,comecou=new Date()>=new Date(2027,0,4);
@@ -2033,7 +2060,7 @@ async function desenhar(){
 }
 function leitorCard(c){
   const f=F(),n=f.aula,x=c?c.p.split('-').map(Number):[5],a=x[0],b=Math.min(x[x.length-1]||a,a+3);
-  if(!f.pdf)return card('📖 Cahier dentro do app',vazio('Importe o PDF do Édito B2 uma única vez. Ele fica guardado só neste aparelho; depois as páginas do dia e o gabarito abrem aqui, sem sair do app.'),el('input',{type:'file',accept:'.pdf,application/pdf',ariaLabel:'Importar PDF do cahier',onchange:async e=>{const q=e.target.files[0];e.target.value='';if(!q)return;frMsg='Guardando o cahier…';frRe();CD=null;rp.dia=0;await cahier(q);render()}}));
+  if(!f.pdf)return card('📖 Cahier dentro do app',vazio('Importe o PDF do Cahier (caderno de exercícios), não o do livro, uma única vez. Ele fica guardado só neste aparelho; depois as páginas do dia e o gabarito abrem aqui, sem sair do app.'),el('input',{type:'file',accept:'.pdf,application/pdf',ariaLabel:'Importar PDF do cahier',onchange:async e=>{const q=e.target.files[0];e.target.value='';if(!q)return;frMsg='Guardando o cahier…';frRe();CD=null;rp.dia=0;await cahier(q);render()}}));
   if(rp.dia!==n){rp={...rp,dia:n,p:c?a:5,g:0};desenhar()}
   const vai=(p,g)=>{rp.p=Math.min(165,Math.max(1,p||rp.p));if(g!==undefined)rp.g=g;desenhar();render()};
   const pags=[];for(let p=a;p<=b;p++)pags.push(p);
