@@ -412,7 +412,7 @@ const L='ABCDE';
 let mat=null,qid=null,status='',ocupado=false,marcados=new Set(),nQ=10,rasc={t:'',x:''};
 const emb=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const bal=(n,v)=>emb(Array.from({length:n},(_,i)=>v[i%v.length]));
-const loja=(m='readonly')=>db.transaction('files',m).objectStore('files');
+const lojaArq=(m='readonly')=>db.transaction('files',m).objectStore('files');
 const re=()=>{if(pag==='🐾 Medicina Veterinária')render()};
 const diz=t=>{status=t;re()};
 const bt=(textContent,onclick,className='')=>el('button',{textContent,onclick,className});
@@ -436,7 +436,7 @@ function seletorMateria(valor,aoMudar,rotulo,ph='Escolha a matéria…'){
 }
 async function guardar(f,k,titulo){
   const m={id:id(),m:k,t:titulo||f.name,txt:'',nome:f.name};
-  await req(loja('readwrite').put(f,m.id));
+  await req(lojaArq('readwrite').put(f,m.id));
   try{
     if(/\.pdf$/i.test(f.name))m.txt=await textoPDF(f).catch(()=>'');
     else if(!ehAudio(f)&&ehTexto(f))m.txt=await f.text();
@@ -666,7 +666,7 @@ function estudos(){
   const novoMat=card('➕ Nova aula em texto',t,x,el('div',{className:'row'},bt('Salvar texto',()=>{if(!rasc.x.trim())return diz('Cole um texto antes de salvar.');S.mats.push({id:id(),m:mat,t:rasc.t.trim()||'Aula '+(lista.length+1),txt:rasc.x});rasc={t:'',x:''};status='';mudar()},'p')));
   const mats=card('📎 Material',...(lista.length?lista.map(m=>{
     const d=el('div',{},el('div',{className:'row'},el('input',{type:'checkbox',checked:marcados.has(m.id),ariaLabel:'Usar '+m.t,onchange:e=>e.target.checked?marcados.add(m.id):marcados.delete(m.id)}),el('span',{textContent:m.t+(m.txt?'':' (sem texto)')}),
-      ...(m.nome?[bt('⬇️',async()=>baixar(m.nome,await req(loja().get(m.id))),'x')]:[]),apagar('✕',()=>{S.mats.splice(S.mats.indexOf(m),1);if(m.nome)loja('readwrite').delete(m.id)})));
+      ...(m.nome?[bt('⬇️',async()=>baixar(m.nome,await req(lojaArq().get(m.id))),'x')]:[]),apagar('✕',()=>{S.mats.splice(S.mats.indexOf(m),1);if(m.nome)lojaArq('readwrite').delete(m.id)})));
     if(m.txt)d.append(el('details',{},el('summary',{textContent:'Anotações'}),el('textarea',{rows:8,value:m.txt,ariaLabel:'Anotações de '+m.t,onchange:e=>{m.txt=e.target.value;salvar()}})),
       ...(m.resumo?[el('details',{},el('summary',{textContent:'Resumo'}),texto(m.resumo))]:[]),
       bt(m.resumo?'Refazer resumo':'Gerar resumo',()=>resumir(m)));
@@ -683,8 +683,8 @@ function estudos(){
 
 /* backup com arquivos */
 const b64=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(b)});
-async function arquivos(){const o={};for(const m of S.mats)if(m.nome){const f=await req(loja().get(m.id));if(f)o[m.id]=await b64(f)}return o}
-function repor(o){for(const [k,u] of Object.entries(o||{})){const [h,d]=u.split(',');loja('readwrite').put(new Blob([Uint8Array.from(atob(d),c=>c.charCodeAt(0))],{type:h.slice(5,h.indexOf(';'))}),k)}}
+async function arquivos(){const o={};for(const m of S.mats)if(m.nome){const f=await req(lojaArq().get(m.id));if(f)o[m.id]=await b64(f)}return o}
+function repor(o){for(const [k,u] of Object.entries(o||{})){const [h,d]=u.split(',');lojaArq('readwrite').put(new Blob([Uint8Array.from(atob(d),c=>c.charCodeAt(0))],{type:h.slice(5,h.indexOf(';'))}),k)}}
 
 /* Francês */
 const CURSO=`Você é um professor de francês experiente, paciente e muito didático, especialista em DELF B2 (CECRL). Curso de 24 semanas (6 aulas por semana) do A2 ao B2 para uma brasileira, com o Édito B2 Cahier d'activités (4e éd., 2022) como espinha dorsal: cada dia indica as páginas do cahier que ela fará no livro.
@@ -759,7 +759,7 @@ function telaQuizFr(z){
 }
 async function cahier(a){
   if(!a||!db)return;
-  try{await req(loja('readwrite').put(a,'cahier'));F().pdf=a.name;frMsg='Cahier guardado neste aparelho.';salvar()}catch(e){frMsg='Não consegui guardar o PDF. Verifique o espaço livre.'}
+  try{await req(lojaArq('readwrite').put(a,'cahier'));F().pdf=a.name;frMsg='Cahier guardado neste aparelho.';salvar()}catch(e){frMsg='Não consegui guardar o PDF. Verifique o espaço livre.'}
   frRe();
 }
 function cronograma(){
@@ -1260,7 +1260,7 @@ u1f:`ONG é uma organização que ajuda uma causa. No som, escute a diferença e
 u2a:`Dois pronomes evitam repetir duas coisas: “eu dou o livro a ela” vira je le lui donne. A ordem é fixa, como uma fila.`,
 u2b:`Ordem positiva: verbo primeiro (donne-le-moi). Negativa: pronomes antes do verbo (ne me le donne pas).`,
 u2c:`Alguns verbos pedem à, outros de. Não traduza do português: decore o verbo junto com a preposição.`,
-u2d:`Vocabulário de comprar e gastar. Imagine uma ida à loja e nomeie cada passo.`,
+u2d:`Vocabulário de comprar e gastar. Imagine uma ida à lojaArq e nomeie cada passo.`,
 u2e:`Fato: indicativo. Desejo, dúvida ou emoção: subjuntivo. Se a ação já aconteceu, use o subjuntivo passado.`,
 u2f:`Muitas letras no fim não são faladas. O “e” mudo quase desaparece: petit soa “pti” na fala rápida.`,
 u3a:`Objetivo responde “para quê?”. Mesma pessoa: pour + infinitivo. Pessoas diferentes: pour que + subjuntivo.`,
@@ -1789,7 +1789,7 @@ let CD=null,rp={dia:0,p:5,g:0,z:100},rn=0;
 const RC=el('canvas',{style:'width:100%;height:auto;background:#fff;border-radius:8px'});
 async function abrirCahier(){
   if(CD)return CD;
-  const b=db&&await req(loja().get('cahier')).catch(()=>null);
+  const b=db&&await req(lojaArq().get('cahier')).catch(()=>null);
   if(!b)return null;
   CD=await pdfjsLib.getDocument({data:await b.arrayBuffer(),isEvalSupported:false}).promise;return CD;
 }
