@@ -63,8 +63,9 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;box-si
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="sync.js"></script>
+<script src="notas.js"></script>
 <script>
-const MENU={'Dia a dia':['🏠 Início','🗓️ Planner semanal','📅 Calendário','💰 Finanças'],'Estudos':['🐾 Medicina Veterinária','🥐 Francês B2','📚 Leitura'],'VetJr':['🤝 VetJr'],'Corpo':['🩺 Saúde','🏋️ Treinos'],'Meus dados':['💾 Backup']};
+const MENU={'Dia a dia':['🏠 Início','🗓️ Planner semanal','📅 Calendário','💰 Finanças'],'Estudos':['🐾 Medicina Veterinária','🥐 Francês B2','📚 Leitura','📝 Anotações'],'VetJr':['🤝 VetJr'],'Corpo':['🩺 Saúde','🏋️ Treinos'],'Meus dados':['💾 Backup']};
 const ETAPA2=['💰 Finanças','🐾 Medicina Veterinária','🥐 Francês B2','🏋️ Treinos'];
 const $=s=>document.querySelector(s);
 const el=(t,p={},...f)=>{const e=Object.assign(document.createElement(t),p);e.append(...f);return e};
@@ -134,7 +135,7 @@ function agendaHoje(){
     if(fn)x.onclick=fn;return x};
   return card('📅 Meu dia',
     ...(l.length?l.map(x=>x.e?linha(x.e.done?'✅':'⬜',x.t,x.e.done?'Feito':(x.e.h||'Toque para concluir'),()=>{x.e.done=!x.e.done;mudar()}):linha(x.i,x.t,'Hoje')):[vazio('Nada no calendário hoje.')]),
-    ...((S.events||[]).some(e=>e.date===dia()&&String(e.id).startsWith('francesw'))?[]:[linha('🥐','Francês · dia '+f.aula,plano(f.aula).t.split(' (')[0],()=>ir('🥐 Francês B2'))]),
+    ...(dia()<INICIO_FR||(S.events||[]).some(e=>e.date===dia()&&String(e.id).startsWith('francesw'))?[]:[linha('🥐','Francês · dia '+f.aula,plano(f.aula).t.split(' (')[0],()=>ir('🥐 Francês B2'))]),
     ...MEDS().filter(m=>!m.tomadas[dia()]).map((m,i)=>linha('💊',m.nome||'Remédio da manhã',(m.hora||'')+' · falta tomar',()=>{sAba='rem';ir('🩺 Saúde')})),
     ...(CI().ac?.metodo==='Pílula'&&!CI().ac.tomadas[dia()]?[linha('💊','Anticoncepcional',(CI().ac.hora||'')+' · falta tomar',()=>{sAba='ciclo';ir('🩺 Saúde')})]:[]),
     linha('🏋️','Treino',treinou?'Registrado hoje ✅':'Ainda não registrado',()=>ir('🏋️ Treinos')),
@@ -251,14 +252,29 @@ async function cronogramaCursos(){
   mudar();render();
   for(const e of velhos)if(e.g)await removerGoogle(e);
 }
-function cronogramaFrances(){
-  const d=new Date(dia()+'T12:00'),novos=[];
+const INICIO_FR='2027-01-04';
+function aulasFrances(feitas){
+  const d=new Date((dia()>INICIO_FR?dia():INICIO_FR)+'T12:00'),novos=[];
   for(let n=F().aula;n<=144;d.setDate(d.getDate()+1)){
-    if(d.getDay()===0)continue;
-    novos.push({id:'francesw'+n,date:d.toLocaleDateString('sv'),t:`🥐 Francês dia ${n}: ${plano(n).t.split(' (')[0]}`});n++;
+    while(feitas.has(n))n++;
+    if(d.getDay()===0||n>144)continue;
+    novos.push({id:'francesw'+n+'j',date:d.toLocaleDateString('sv'),t:`🥐 Francês dia ${n}: ${plano(n).t.split(' (')[0]}`});n++;
   }
-  S.events=[...(S.events||[]),...novos];
+  return novos;
+}
+function cronogramaFrances(){
+  S.events=[...(S.events||[]),...aulasFrances(new Set())];
   mudar();render();
+}
+/* troca o cronograma antigo pelo que começa em 04/01; aulas concluídas ficam */
+function remarcarFrances(){
+  const antigo=e=>/^francesw\d+$/.test(e.id)&&!e.done,velhos=(S.events||[]).filter(antigo);
+  if(!velhos.length)return;
+  const resto=S.events.filter(e=>!antigo(e)),feitas=new Set(resto.filter(e=>String(e.id).startsWith('francesw')).map(e=>parseInt(String(e.id).slice(8))));
+  /* os já enviados ao Google são apagados de lá no próximo envio */
+  S.enviados=[...(S.enviados||[]),...velhos.filter(e=>e.g).map(e=>e.id)];
+  S.events=[...resto,...aulasFrances(feitas)];
+  /* não salva sozinho, para não conflitar com a nuvem; vai junto na próxima alteração */
 }
 function vetjr(){
   const V=S.vj||(S.vj={proj:[],dem:[]}),cheio='display:block;width:100%;margin-top:4px',grade='display:grid;grid-template-columns:minmax(0,1fr);gap:8px';
@@ -361,11 +377,12 @@ function backup(){
   return el('div',{className:'full'},cartaoSync(),c);
 }
 function render(){
+  remarcarFrances();
   const nav=$('#nav');nav.replaceChildren();
   for(const [g,ps] of Object.entries(MENU)){
     nav.append(el('p',{textContent:g}),...ps.map(p=>el('button',{textContent:p,ariaCurrent:p===pag?'page':null,onclick:()=>ir(p)})));
   }
-  const corpo=pag==='🤝 VetJr'?vetjr():pag==='🩺 Saúde'?saude():pag==='🏠 Início'?inicio():pag==='📚 Leitura'?leitura():pag==='🐾 Medicina Veterinária'?estudos():pag==='🥐 Francês B2'?frances():pag==='💰 Finanças'?financas():pag==='🏋️ Treinos'?treinos():pag==='🗓️ Planner semanal'?planner():pag==='📅 Calendário'?calendario():pag==='💾 Backup'?[backup(),motorCard()]:[card(pag,vazio(`Este cantinho chega na etapa ${ETAPA2.includes(pag)?2:3}. Enquanto isso, que tal ver suas tarefas?`),el('button',{className:'p',textContent:'Ir para o Início',onclick:()=>ir('🏠 Início')}))];
+  const corpo=pag==='📝 Anotações'?anotacoes():pag==='🤝 VetJr'?vetjr():pag==='🩺 Saúde'?saude():pag==='🏠 Início'?inicio():pag==='📚 Leitura'?leitura():pag==='🐾 Medicina Veterinária'?estudos():pag==='🥐 Francês B2'?frances():pag==='💰 Finanças'?financas():pag==='🏋️ Treinos'?treinos():pag==='🗓️ Planner semanal'?planner():pag==='📅 Calendário'?calendario():pag==='💾 Backup'?[backup(),motorCard()]:[card(pag,vazio(`Este cantinho chega na etapa ${ETAPA2.includes(pag)?2:3}. Enquanto isso, que tal ver suas tarefas?`),el('button',{className:'p',textContent:'Ir para o Início',onclick:()=>ir('🏠 Início')}))];
   if(pag!=='💾 Backup'&&pag==='🏠 Início')corpo.push(el('button',{className:'full',textContent:'💾 Backup e restaurar',onclick:()=>ir('💾 Backup')}));
   if(aviso)corpo.unshift(el('p',{className:'c hero full',role:'alert',textContent:aviso}));
   $('#main').replaceChildren(...corpo);
