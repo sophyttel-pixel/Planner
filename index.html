@@ -121,6 +121,128 @@ const ckTempo=m=>m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+String(m%60).padS
 function irCurso(m,s){frAba='Curso';vAbertos.add('a1c'+m);vAbertos.add(`c${m}-s${s}`);render();
   setTimeout(()=>document.getElementById(`c${m}-s${s}`)?.scrollIntoView({block:'start'}),0)}
 
+/* Módulo B1.2: opinião e conselhos */
+const LEITURA12=`Chère Marine,
+Tu me demandes si tu devrais partir étudier en France. À mon avis, c’est une belle occasion, mais il faut que tu sois bien préparée. Le logement coûte cher dans les grandes villes : si j’étais toi, je chercherais une chambre en résidence universitaire. Il faudrait aussi que tu fasses tes démarches tôt. Je ne pense pas que ce soit facile au début. Par contre, tu apprendras vite. Si tu veux, je peux t’aider avec ton dossier.
+Bises, Léa`;
+const DIALOGO12=`– J’hésite à accepter ce stage à Lyon.
+– Qu’est-ce qui te fait hésiter ?
+– J’ai peur que ce soit trop cher.
+– À ta place, j’en parlerais à la directrice. Elle pourrait t’aider.
+– Tu as raison. Si elle dit oui, je partirai en mars.`;
+function b12Tela(){
+  const intro=card('B1.2: opinião e conselhos',texto('Cerca de 60 h (10 semanas de 6 h). Refaça os exercícios dias depois e crie frases suas.'));intro.classList.add('full');
+  const lic=(k,t,regra,exemplo,qs,tarefa)=>passo(k,t,texto(regra),ouvir(exemplo),el('p',{},el('i',{textContent:exemplo})),...ex21('b'+k,qs),livre('b'+k+'p',tarefa));
+  const PROVA=[['Tu ___ (devoir, conditionnel) dormir plus.','devrais'],['Nous ___ (aimer, conditionnel) visiter Nice.','aimerions'],['S’il fait beau, nous ___ (sortir).','sortirons'],['Si j’avais de l’argent, je ___ (acheter) une maison.','achèterais'],['Il faut que vous ___ (être) à l’heure.','soyez'],['Je veux que tu ___ (venir).','viennes'],['Bien qu’il ___ (avoir) peur, il continue.','ait'],['Je pense qu’elle ___ (avoir) raison.','a'],['Je ne crois pas que ce ___ (être) vrai.','soit'],['À ta place, je ___ (parler) au professeur.','parlerais']];
+  const saida=el('p',{role:'status',style:'white-space:pre-wrap;font-weight:600'}),r=PF().r;
+  return [intro,
+  lic('41a','Lição 1: conditionnel présent','Radical do futur + terminações do imparfait: -ais, -ais, -ait, -ions, -iez, -aient.\nIrregulares: être → ser-, avoir → aur-, aller → ir-, faire → fer-, pouvoir → pourr-, vouloir → voudr-, devoir → devr-, venir → viendr-.\nUsos: pedido educado, desejo, informação não confirmada.','J’aimerais habiter à Lyon. Pourriez-vous répéter ?',
+    [['Je ___ (vouloir) un café.','voudrais','radical voudr-'],['Nous ___ (pouvoir) partir demain.','pourrions','radical pourr- + -ions'],['Elle ___ (faire) ce voyage.','ferait','radical fer-']],'Escreva 5 desejos seus.'),
+  lic('41b','Lição 2: dar conselhos','Tu devrais / vous devriez + infinitivo.\nTu pourrais + infinitivo (sugestão).\nIl faudrait + infinitivo.\nÀ ta place, je… / Si j’étais toi, je… + conditionnel.\nImperativo: Repose-toi. N’hésite pas.','Tu devrais te reposer. À ta place, j’irais chez le médecin.',
+    [['Vous ___ (devoir) réserver.','devriez','conselho no conditionnel'],['À ta place, j’___ (attendre).','attendrais','à ta place + conditionnel'],['Il ___ (falloir, conditionnel) partir tôt.','faudrait','falloir → faudr-']],'Dê 5 conselhos a um amigo cansado.'),
+  lic('41c','Lição 3: hipóteses com si','Si + présent → futur (possível): Si tu viens, je serai contente.\nSi + imparfait → conditionnel (imaginário): Si j’avais le temps, je lirais.\nNunca use futur nem conditionnel logo depois desse si.','Si j’étais riche, je voyagerais.',
+    [['Si tu étudies, tu ___ (réussir).','réussiras','si + présent → futur'],['Si nous ___ (avoir) un jardin, nous aurions un chien.','avions','si + imparfait'],['Si elle pouvait, elle ___ (venir).','viendrait','conditionnel']],'Complete 3 vezes: Si j’avais un an libre, …'),
+  lic('41d','Lição 4: subjonctif présent','Radical de ils no presente + -e, -es, -e, -ions, -iez, -ent.\nNous e vous: iguais ao imparfait.\nIrregulares: être (sois, soit, soyons), avoir (aie, ait, ayons), aller (aille), faire (fasse), pouvoir (puisse), savoir (sache).\nDepois de: il faut que, vouloir que, avant que, pour que, bien que.','Il faut que tu viennes. Je veux que vous soyez là.',
+    [['Il faut que je ___ (finir).','finisse','ils finissent → finisse'],['Il faut que nous ___ (aller) à la banque.','allions','como no imparfait'],['Je veux qu’il ___ (savoir) la vérité.','sache','irregular']],'Escreva 5 frases com il faut que.'),
+  lic('41e','Lição 5: opinar: indicativo ou subjuntivo','Afirmação → indicativo: Je pense que, je crois que, je trouve que.\nNegação ou dúvida → subjonctif: Je ne pense pas que, je doute que.\nJ’espère que + indicativo.\nConectores: à mon avis, d’un côté, par contre, cependant.','Je pense que c’est utile. Je ne pense pas que ce soit utile.',
+    [['Je crois qu’il ___ (être) chez lui.','est','afirmação'],['Je doute qu’elle ___ (pouvoir) venir.','puisse','dúvida'],['J’espère que tu ___ (aller) bien.','vas','espérer + indicativo']],'Dê sua opinião sobre as redes sociais em 80 palavras.'),
+  passo('41f','Leitura',texto(LEITURA12),ouvir(LEITURA12),...ex21('b41f',[['Vrai ou faux : Léa pense que le début sera facile.','faux','Je ne pense pas que ce soit facile.'],['Où Léa chercherait-elle une chambre ?','en résidence universitaire/dans une résidence universitaire/en résidence','Si j’étais toi…']]),livre('b41res','Responda a Léa em 60 palavras.')),
+  passo('41g','Diálogo',texto(DIALOGO12),ouvir(DIALOGO12.replace(/–/g,'')),livre('b41dial','Escreva um diálogo em que você dá um conselho.')),
+  passo('41h','🏁 Prova final (mínimo 70%)',
+    ...PROVA.map(([q],i)=>el('div',{},el('p',{textContent:q}),el('input',{value:r['p41'+i]||'',ariaLabel:q,autocapitalize:'off',spellcheck:false,oninput:e=>{r['p41'+i]=e.target.value;saida.textContent='';salvar()}}))),
+    bt('Corrigir prova',()=>{const erros=PROVA.filter(([,a],i)=>limpa(r['p41'+i]||'')!==limpa(a)),pc=10*(PROVA.length-erros.length);
+      saida.textContent=`${pc}%. ${pc>=70?'Aprovada nesta parte.':'Revise e refaça.'}\n${erros.map(([q,a])=>q+' → '+a).join('\n')}`},'p'),saida)];
+}
+/* Lições de B1.3 a B2.3. Linhas: * lição | título | regra | exemplo | perguntas; L leitura; D diálogo; P prova; W produção. pergunta=resposta, separadas por ;; */
+const CK_MAIS={
+5:`*|voz passiva|être no tempo da frase + particípio, que concorda com o sujeito. O agente vem com par.~Na imprensa também se usa on + verbo ativo.|La loi a été votée par le Parlement.|Les résultats ___ (être, passé composé) publiés.=ont été;;La ville est ___ (détruire).=détruite;;Les lettres sont envoyées ___ la mairie. (pela)=par
+*|discurso indireto|Introdutor no passado: présent → imparfait; passé composé → plus-que-parfait; futur → conditionnel.~Perguntas: est-ce que → si; qu’est-ce que → ce que.|Il a demandé si j’étais prête.|Elle a dit : « Je pars. » Elle a dit qu’elle ___.=partait;;Il a dit : « Je viendrai. » Il a dit qu’il ___.=viendrait;;Il demande : « Qu’est-ce que tu fais ? » Il demande ___ je fais.=ce que
+*|gérondif|en + radical de nous (présent) + -ant. Mesmo sujeito: simultaneidade, modo ou condição.~Irregulares: étant, ayant, sachant.|J’apprends en écoutant la radio.|Il chante en ___ (travailler).=travaillant;;Elle sourit en ___ (finir).=finissant;;En ___ (faire) du sport, on dort mieux.=faisant
+*|resumir uma notícia|Diga quem, o quê, onde, quando e por quê. Reformule, sem opinião.~Verbos: affirmer, annoncer, souligner, selon.|Selon le journal, les prix augmentent.|___ le ministre, la situation s’améliore. (segundo)=selon;;O resumo deve conter sua opinião? (oui ou non)=non;;Le maire ___ (annoncer, passé composé) un projet.=a annoncé
+L|Selon une enquête, de plus en plus d’habitants utilisent le vélo pour aller au travail. La mairie a annoncé que de nouvelles pistes seraient construites. Certains commerçants, cependant, craignent de perdre des clients.|Qui a annoncé les nouvelles pistes ?=la mairie;;Les commerçants sont-ils tous d’accord ? (oui ou non)=non
+D|– Tu as vu les nouvelles ?~– Oui, on dit que les transports seront gratuits le dimanche.~– Qui a dit ça ?~– La maire. Elle a affirmé que ce serait pour bientôt.
+P|La loi a été votée ___ les députés.=par;;Il a dit qu’il ___ (être) fatigué.=était;;Elle a dit qu’elle ___ (avoir, plus-que-parfait) faim.=avait eu;;En ___ (lire), on apprend.=lisant;;Il demande ___ je suis libre.=si;;Les portes sont ___ (ouvrir).=ouvertes
+W|Resuma uma notícia da RFI em 80 palavras.`,
+6:`*|causa e consequência|Causa: parce que, puisque (já conhecida), comme (no início), grâce à (positivo), à cause de (negativo).~Consequência: donc, par conséquent, si bien que.|Comme il pleuvait, nous sommes restés.|___ à ton aide, j’ai réussi.=grâce;;Le vol est annulé à ___ de la grève.=cause;;___ tu es là, reste. (já que)=puisque
+*|concessão e oposição|bien que, quoique + subjonctif; même si + indicativo; malgré + substantivo; pourtant, tandis que.|Bien qu’il soit tard, je travaille.|Bien qu’elle ___ (avoir) peur, elle parle.=ait;;___ la pluie, il sort. (apesar de)=malgré;;Même s’il ___ (être, présent) riche, il travaille.=est
+*|finalidade e condição|pour que, afin que, à condition que, pourvu que, à moins que + subjonctif. pour, afin de + infinitivo.|Je t’explique pour que tu comprennes.|Pour que tu ___ (pouvoir) venir.=puisses;;Je travaille afin ___ réussir.=de;;À condition que vous ___ (faire) attention.=fassiez
+*|estrutura do texto|Introdução com tema e posição; d’une part, d’autre part; en outre; cependant; en somme.|D’une part, c’est utile ; d’autre part, c’est cher.|D’une part…, d’___ part…=autre;;En ___, le bilan est positif. (em suma)=somme;;___ outre, cela coûte peu. (além disso)=en
+L|Faut-il rendre les transports gratuits ? Ses partisans estiment que la mesure réduirait la pollution. Pourtant, son financement pose problème, si bien que certaines villes préfèrent des tarifs réduits.|Quel est le problème principal ?=le financement/son financement;;Que préfèrent certaines villes ?=des tarifs réduits/les tarifs réduits
+D|– Moi, je suis pour la gratuité.~– Même si cela augmente les impôts ?~– Oui, à condition que le service soit bon.~– Je comprends, mais je reste sceptique.
+P|___ il fait froid, je reste. (já que)=puisqu’/puisque/comme;;Bien qu’il ___ (être) jeune, il dirige.=soit;;Malgré ___ effort, il a échoué. (seu, dele)=son;;Pour que nous ___ (savoir).=sachions;;Il pleut, par ___ je reste.=conséquent;;À moins qu’il ne ___ (venir).=vienne
+W|Carta formal defendendo o transporte gratuito (250 palavras).`,
+7:`*|conditionnel passé|avoir ou être no conditionnel + particípio: arrependimento, crítica, informação não confirmada.|J’aurais dû partir plus tôt.|Tu ___ (devoir) m’appeler.=aurais dû;;Nous ___ (aimer) venir.=aurions aimé;;Elle ___ (partir).=serait partie
+*|hipótese no passado|si + plus-que-parfait → conditionnel passé.|Si j’avais su, je serais venue.|Si tu ___ (étudier), tu aurais réussi.=avais étudié;;Si j’avais eu le temps, je ___ allée à la fête.=serais;;S’il avait plu, nous ___ (rester, masculino).=serions restés
+*|relativos compostos|lequel, laquelle, lesquels. Com à: auquel, à laquelle, auxquels. Com de: duquel, de laquelle.|La raison pour laquelle je pars.|Le projet ___ je pense. (a que)=auquel;;La table sur ___ j’écris.=laquelle;;Les amis grâce ___ j’ai réussi.=auxquels
+*|nuance e ênfase|Il se peut que + subjonctif. Ce qui…, c’est… (sujeito); ce que…, c’est… (objeto). Nominalização: augmenter → l’augmentation.|Ce qui m’inquiète, c’est le climat.|Il se peut qu’il ___ (être) absent.=soit;;___ je veux, c’est la paix.=ce que;;Substantivo de développer, com artigo.=le développement
+L|Le télétravail aurait transformé la vie de nombreux salariés. S’il évite les trajets, il peut aussi isoler. La question à laquelle les entreprises doivent répondre est celle de l’équilibre.|Quel risque est cité ?=l’isolement/isoler/il peut isoler;;À quelle question faut-il répondre ?=l’équilibre/celle de l’équilibre
+D|– Tu aurais accepté ce poste à distance ?~– Si on me l’avait proposé l’an dernier, oui.~– Et maintenant ?~– Ce qui me manquerait, ce sont les collègues.
+P|J’___ (vouloir, conditionnel passé) le voir.=aurais voulu;;Si elle avait lu, elle ___ (comprendre).=aurait compris;;Le débat ___ je participe. (a que)=auquel;;Il se peut que tu ___ (avoir) raison.=aies;;___ me plaît, c’est le calme.=ce qui;;Substantivo de augmenter, com artigo.=l’augmentation
+W|Grave 3 minutos: o teletrabalho é um progresso?`,
+8:`*|compreensão oral|Leia as perguntas antes de ouvir. Anote palavras-chave, números e a posição de quem fala. Treine com os exemplos oficiais da France Éducation international.|Il faut repérer l’opinion de chaque personne.|___ contre, il refuse. (em compensação)=par;;O que ler antes de ouvir? (em francês, plural com artigo)=les questions;;Cependant significa oposição ou causa?=oposição
+*|compreensão escrita|Veja título e fonte, leia as perguntas, depois o texto. Justifique com a ideia do texto. Controle o tempo.|L’auteur nuance son propos.|Néanmoins expressa ___ (causa ou concessão).=concessão;;En effet introduz uma explicação? (oui ou non)=oui;;Or marca uma virada no raciocínio? (oui ou non)=oui
+*|produção escrita|Mínimo 250 palavras. Carta formal: objet, Madame, Monsieur, argumentos com exemplos, fórmula final.|Je me permets de vous écrire au sujet de…|Veuillez ___ mes salutations distinguées.=agréer;;Mínimo de palavras.=250;;Saudação formal sem saber quem lê.=Madame, Monsieur
+*|produção oral|Use o preparo para montar problema, plano em duas ou três partes e conclusão. Depois, defenda sua posição no debate.|Ce document soulève la question de…|Ce document soulève la ___ de… (questão)=question;;Pour ___, je dirais que… (concluir)=conclure;;En premier ___. (em primeiro lugar)=lieu
+L|Certains jugent les réseaux sociaux indispensables à la vie publique. D’autres soulignent qu’ils favorisent la désinformation. Il paraît donc nécessaire d’éduquer les utilisateurs plutôt que d’interdire.|Que favorisent-ils, selon certains ?=la désinformation;;Quelle solution est proposée ?=éduquer les utilisateurs/l’éducation
+D|– Vous défendez l’interdiction ?~– Pas tout à fait. Je proposerais plutôt une limite d’âge.~– N’est-ce pas difficile à contrôler ?~– Certes, mais ce n’est pas une raison pour ne rien faire.
+P|Bien que ce ___ (être) difficile.=soit;;Si j’avais su, je ___ (agir).=aurais agi;;___ effet, c’est vrai.=en;;La mesure ___ je pense. (a que)=à laquelle;;Certes, ___ il reste des limites. (mas)=mais;;En ___, il faut agir. (em conclusão, começa com c)=conclusion
+W|Simulado completo com cronômetro: anote os pontos de cada uma das 4 provas (passa com 50/100 e mínimo 5 em cada).`};
+
+function ckMais(m){
+  const linhas=CK_MAIS[m].split('\n').map(l=>l.split('|')),qs=t=>t.split(';;').map(x=>x.split('=')),r=PF().r,
+    nl=t=>t.replace(/~/g,'\n'),ex=(k,t)=>ex21(k,qs(t).map(([q,a])=>[q,a,'Reveja a explicação.']));
+  const intro=card(MODS[m][0]);let n=0;
+  const escrita=linhas.find(l=>l[0]==='W')[1];
+  return [intro,...linhas.filter(l=>l[0]!=='W').map(l=>{
+    const k='x'+m+'-'+n++;
+    if(l[0]==='*')return passo(k,`Lição ${n}: ${l[1]}`,texto(nl(l[2])),el('p',{},el('i',{textContent:l[3]})),ouvir(l[3]),...ex(k,l[4]),livre(k+'p','Crie 3 frases suas com esta lição.'));
+    if(l[0]==='L')return passo(k,'Leitura',texto(l[1]),ouvir(l[1]),...ex(k,l[2]),livre(k+'p',escrita));
+    if(l[0]==='D')return passo(k,'Diálogo',texto(nl(l[1])),ouvir(l[1].replace(/[–~]/g,' ')),livre(k+'p','Escreva um diálogo sobre o mesmo tema.'));
+    const prova=qs(l[1]),saida=el('p',{role:'status',style:'white-space:pre-wrap;font-weight:600'});
+    return passo(k,'🏁 Prova final (mínimo 70%)',
+      ...prova.map(([q],i)=>el('div',{},el('p',{textContent:q}),el('input',{value:r[k+i]||'',ariaLabel:q,autocapitalize:'off',spellcheck:false,oninput:e=>{r[k+i]=e.target.value;saida.textContent='';salvar()}}))),
+      bt('Corrigir prova',()=>{const erros=prova.filter(([,a],i)=>!a.split('/').map(limpa).includes(limpa(r[k+i]||''))),pc=Math.round(100*(prova.length-erros.length)/prova.length);
+        saida.textContent=`${pc}%. ${pc>=70?'Aprovada nesta parte.':'Revise e refaça.'}\n${erros.map(([q,a])=>q+' → '+a.split('/')[0]).join('\n')}`},'p'),saida);
+  })];
+}
+/* módulos com lições detalhadas: A1 a B2.3 */
+const ckLicoes=m=>{const f={0:aula1Tela,1:a21Tela,2:a22Tela,3:b11Tela,4:b12Tela,5:()=>ckMais(5),6:()=>ckMais(6),7:()=>ckMais(7),8:()=>ckMais(8)}[m];return f?f().slice(1):[]};
+let ckLic=null;
+/* unidades da Teoria em cada módulo: [nível, posição] */
+const CK_TEORIA=['A2:0 A2:1 A2:2','A2:3','A2:4 A2:5 A2:6 B1:1','B1:0 B1:2 B1:4 B2:0','B1:3 B1:5','B2:1 B2:2','B2:3 Livro:0 Livro:1 Livro:2 Livro:3','B2:4 B2:5 Livro:4 Livro:5 Livro:6 Livro:7','Livro:8 Livro:9 Livro:10 Livro:11 B2:6'].map(x=>x.split(' ').map(y=>y.split(':')));
+const ckUnidade=(nivel,i)=>{const n=frNivel,u=frUni;frNivel=nivel;frUni=-1;const d=aulas()[+i];frNivel=n;frUni=u;return d};
+/* a teoria da semana entra na segunda, no lugar de "Criar 6 frases" */
+function ckComTeoria(semana,m,p,antes){
+  const us=CK_TEORIA[m],porSemana=Math.ceil(us.length/Math.ceil(MODS[m][2]/p.h));
+  const vez=us.map(([n,i])=>({id:`teo-${n}-${i}`,n,i})).filter(x=>!antes.has(x.id)).slice(0,porSemana);
+  const ts=semana[0].ts,pos=ts.findIndex(x=>x.t==='Criar 6 frases');
+  if(!vez.length||pos<0)return;
+  const min=ts[pos].min;
+  ts.splice(pos,1,...vez.map((x,k)=>{const d=ckUnidade(x.n,x.i);return {id:x.id,lic:['teo',x.n,x.i],min:Math.floor(min/vez.length)+(k<min%vez.length?1:0),
+    t:'Teoria: '+(d?d.querySelector('summary').textContent:x.n),txt:'Leia e faça os exercícios antes de ver as respostas.'}}));
+}
+function licaoTela(){
+  const d=ckLic&&(ckLic[0]==='teo'?ckUnidade(ckLic[1],ckLic[2]):ckLicoes(ckLic[0])[ckLic[1]]),volta=bt('← Voltar ao checklist',()=>{frAba='Hoje';render();scrollTo(0,0)},'p full');
+  if(!d)return [volta];
+  d.open=true;return [volta,d,bt('← Voltar ao checklist',()=>{frAba='Hoje';render();scrollTo(0,0)},'full')];
+}
+/* troca as regras resumidas de segunda e quinta pelas lições da semana */
+function ckComLicoes(semana,m,p,f,chave){
+  const lic=ckLicoes(m);if(!lic.length)return;
+  const antes=new Set(Object.entries(f.check).filter(([k])=>k<chave).flatMap(([,v])=>Object.keys(v)));
+  const porSemana=Math.ceil(lic.length/Math.ceil(MODS[m][2]/p.h));
+  const vez=lic.map((d,i)=>({i,id:`lic-${m}-${i}`,t:d.querySelector('summary').textContent})).filter(x=>!antes.has(x.id)).slice(0,porSemana);
+  const meio=Math.ceil(vez.length/2);
+  [[0,vez.slice(0,meio),s=>s==='r'],[3,vez.slice(meio),s=>s==='r'||s==='e']].forEach(([d,itens,sai])=>{
+    const ts=semana[d].ts,fora=ts.filter(x=>sai(x.s)),min=fora.reduce((a,x)=>a+x.min,0),pos=ts.indexOf(fora[0]);
+    const novas=itens.length?itens.map((x,n)=>({id:x.id,t:x.t,lic:[m,x.i],min:Math.floor(min/itens.length)+(n<min%itens.length?1:0),
+        txt:x.t.includes('Prova')?'Faça sem consultar. Meta: 70% ou mais.':x.t==='Leitura'?'Leia, ouça e responda.':x.t==='Diálogo'?'Ouça, repita e pratique.':'Leia a explicação, ouça os exemplos e faça os exercícios.'}))
+      :[{id:d+'-rev',t:'Refazer exercícios das lições anteriores',min,txt:'Comece pelas que você mais errou.'}];
+    semana[d].ts=ts.filter(x=>!fora.includes(x));semana[d].ts.splice(pos,0,...novas);
+  });
+  if(m)semana[5].ts=semana[5].ts.map(x=>x.t==='Fazer a prova do módulo'?{...x,s:undefined,t:'Refazer os exercícios da semana',txt:'Sem olhar as respostas anteriores.'}:x);
+}
+
 function hojeTela(){
   const p=PF(),f=F();f.check||={};
   const ini=ckSegunda(),chave=ini.toLocaleDateString('sv'),ok=f.check[chave]||={};
@@ -131,6 +253,8 @@ function hojeTela(){
   const semana=CK_ROTINA.map(([foco,ts],d)=>({foco,ts:ts.map(([t,txt,min,s],i)=>{
     const a=Math.round(acum*escala);acum+=min;
     return {id:d+'-'+i,t,s,min:Math.round(acum*escala)-a,txt:txt.replace('{r12}',regras.slice(0,2).join(' e ')).replace('{r34}',regras.slice(2,4).join(' e ')||'Formato da prova')}})}));
+  ckComLicoes(semana,m,p,f,chave);
+  ckComTeoria(semana,m,p,new Set(Object.entries(f.check).filter(([k])=>k<chave).flatMap(([,v])=>Object.keys(v))));
   const soma=ts=>ts.reduce((s,x)=>s+(ok[x.id]?x.min:0),0);
   const feito=semana.reduce((s,d)=>s+soma(d.ts),0),meta=p.h*60;
   const hojeN=(new Date().getDay()+6)%7,comecou=new Date()>=new Date(2027,0,4);
@@ -143,7 +267,7 @@ function hojeTela(){
     el('div',{className:'semana'},...CK_DIAS.map((n,k)=>{
       const d=semana[k],todo=d&&d.ts.every(x=>ok[x.id]);
       return el('button',{className:k===ckDia?'on':'',ariaPressed:k===ckDia,onclick:()=>{ckDia=k;render()}},n,el('br'),todo?'✓':String(data(k)))})),
-    el('div',{style:'display:flex;gap:8px;flex-wrap:wrap'},...[6,17].map(h=>bt(`Meta de ${h} h`,()=>{p.h=h;mudar()},p.h===h?'p':''))));
+    );
   resumo.classList.add('full');
 
   const d=semana[ckDia];
@@ -157,7 +281,7 @@ function hojeTela(){
     ...d.ts.map(x=>el('div',{className:'tarefa'+(ok[x.id]?' feita':'')},
       el('input',{type:'checkbox',id:'t'+x.id,checked:!!ok[x.id],onchange:()=>{ok[x.id]?delete ok[x.id]:ok[x.id]=1;mudar()}}),
       el('label',{htmlFor:'t'+x.id},el('b',{textContent:x.t}),el('small',{textContent:`${ckTempo(x.min)}. ${x.txt}`})),
-      ...(x.s?[bt('Abrir',()=>irCurso(m,x.s))]:[]))));
+      ...(x.lic?[bt('Abrir',()=>{ckLic=x.lic;frAba='Lição';render();scrollTo(0,0)})]:x.s?[bt('Abrir',()=>irCurso(m,x.s))]:[]))));
   lista.classList.add('full');
   return [resumo,lista];
 }
@@ -233,7 +357,7 @@ function agendaHoje(){
     if(fn)x.onclick=fn;return x};
   return card('📅 Meu dia',
     ...(l.length?l.map(x=>x.e?linha(x.e.done?'✅':'⬜',x.t,x.e.done?'Feito':(x.e.h||'Toque para concluir'),()=>{x.e.done=!x.e.done;mudar()}):linha(x.i,x.t,'Hoje')):[vazio('Nada no calendário hoje.')]),
-    ...(dia()<INICIO_FR||(S.events||[]).some(e=>e.date===dia()&&String(e.id).startsWith('francesw'))?[]:[linha('🥐','Francês · dia '+f.aula,plano(f.aula).t.split(' (')[0],()=>ir('🥐 Francês B2'))]),
+    ...(dia()<INICIO_FR||new Date().getDay()===0?[]:[linha('🥐','Francês','Checklist de hoje',()=>{frAba='Hoje';ckDia=null;ir('🥐 Francês B2')})]),
     ...MEDS().filter(m=>!m.tomadas[dia()]).map((m,i)=>linha('💊',m.nome||'Remédio da manhã',(m.hora||'')+' · falta tomar',()=>{sAba='rem';ir('🩺 Saúde')})),
     ...(CI().ac?.metodo==='Pílula'&&!CI().ac.tomadas[dia()]?[linha('💊','Anticoncepcional',(CI().ac.hora||'')+' · falta tomar',()=>{sAba='ciclo';ir('🩺 Saúde')})]:[]),
     linha('🏋️','Treino',treinou?'Registrado hoje ✅':'Ainda não registrado',()=>ir('🏋️ Treinos')),
@@ -364,14 +488,14 @@ function cronogramaFrances(){
   S.events=[...(S.events||[]),...aulasFrances(new Set())];
   mudar();render();
 }
-/* troca o cronograma antigo pelo que começa em 04/01; aulas concluídas ficam */
+/* tira do calendário o cronograma intensivo; dias já concluídos ficam */
 function remarcarFrances(){
-  const antigo=e=>/^francesw\d+$/.test(e.id)&&!e.done,velhos=(S.events||[]).filter(antigo);
+  const antigo=e=>/^francesw\d+j?$/.test(e.id)&&!e.done,velhos=(S.events||[]).filter(antigo);
   if(!velhos.length)return;
-  const resto=S.events.filter(e=>!antigo(e)),feitas=new Set(resto.filter(e=>String(e.id).startsWith('francesw')).map(e=>parseInt(String(e.id).slice(8))));
+  const resto=S.events.filter(e=>!antigo(e));
   /* os já enviados ao Google são apagados de lá no próximo envio */
   S.enviados=[...(S.enviados||[]),...velhos.filter(e=>e.g).map(e=>e.id)];
-  S.events=[...resto,...aulasFrances(feitas)];
+  S.events=resto;
   /* não salva sozinho, para não conflitar com a nuvem; vai junto na próxima alteração */
 }
 function vetjr(){
@@ -1870,9 +1994,10 @@ function frances(){
   const i=Math.min(SEM.length-1,Math.max(0,Math.floor(dias/7))),feitas=Object.keys(f.livro).length;
   const data=k=>new Date(2027,0,4+7*k).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});
   const marca=(k,rot)=>el('label',{className:'row'},el('input',{type:'checkbox',checked:!!f.livro[k],onchange:()=>{f.livro[k]?delete f.livro[k]:f.livro[k]=1;mudar()}}),el('span',{textContent:rot,className:f.livro[k]?'done':''}));
-  const principais=['Hoje','Curso','Meu plano','Cahier'],outras=['A2.1','A2.2','B1.1','Aula 1','Semana','Teoria'],abrir2=x=>{frAba=x;frUni=-1};
-  const topo=el('section',{className:'c full'},botoes(principais,frAba,abrir2),recolhe('fr-mais','Mais materiais',botoes(outras,frAba,abrir2)));
+  const principais=['Hoje','Curso','Meu plano','Cahier'],abrir2=x=>{frAba=x;frUni=-1};
+  const topo=el('section',{className:'c full'},botoes(principais,frAba,abrir2));
   if(frAba==='Hoje')return [topo,...(typeof hojeTela==='function'?hojeTela():[card('Falta um arquivo',texto('Envie o hoje.js para a mesma pasta do app e abra de novo.'))])];
+  if(frAba==='Lição')return [topo,...licaoTela()];
   if(frAba==='Meu plano')return [topo,...planoTela()];
   if(frAba==='Aula 1')return [topo,...aula1Tela()];
   if(frAba==='Curso')return [topo,...cursoTela()];
@@ -1881,13 +2006,7 @@ function frances(){
   if(frAba==='B1.1')return [topo,...b11Tela()];
   if(frAba==='Teoria')return [topo,el('div',{className:'full'},botoes(['A2','B1','B2','Livro'],frNivel,x=>{frNivel=x;frUni=-1})),...aulas()];
   if(frAba==='Cahier')return [topo,...(frMsg?[el('p',{className:'c full',role:'status',textContent:frMsg})]:[]),leitorCard(cah(f.aula))];
-  const nivel=i<3?'A2':i<6?'B1':i<24?'Livro':'B2';
-  const un=SEM[i].match(/U(\d+)/);
-  const agora=card(`${dias<0?'Começa em 04/01':'Esta semana'} · semana ${i+1}`,texto(SEM[i]),marca(i,'Concluí esta semana'),
-    bt('Estudar a teoria',()=>{frAba='Teoria';frNivel=nivel;frUni=un?un[1]-1:i<3?2*i+1:i<6?2*(i-3):6;render()},'p'));
-  agora.classList.add('full');
-  const todas=el('details',{className:'c full',open:frLista,ontoggle:e=>{frLista=e.target.open}},el('summary',{textContent:'Ver as 25 semanas'}),...SEM.map((t,k)=>marca(k,`${k+1}. ${data(k)} · ${t}`)));
-  return [topo,agora,todas];
+  return [topo,...hojeTela()];
 }
 
 /* Leitor do Cahier dentro do app */
@@ -2218,7 +2337,6 @@ function calendario(){
   if(mes.length)topo.append(el('progress',{max:mes.length,value:feitas,style:'width:100%;height:14px;margin-top:12px;accent-color:#2E7D4F'}),el('small',{textContent:`${feitas} de ${mes.length} feitos no mês. Verde: feito. Amarelo: atrasado.`}));
   const extras=el('div',{style:'display:grid;gap:8px'});
   if(!(S.events||[]).some(e=>String(e.id).startsWith('premierw')))extras.append(bt('📆 Colocar cursos também nos fins de semana',cronogramaCursos,'p'));
-  if(!(S.events||[]).some(e=>String(e.id).startsWith('francesw')))extras.append(bt('🥐 Adicionar cronograma de francês',cronogramaFrances,'p'));
   const google=el('section',{className:'c full'},recolhe('cal-google','⚙️ Mais opções',extras,bt('📤 Enviar para o Google Agenda',()=>sincronizarGoogle(),'p'),bt('🔄 Puxar do Google Agenda',()=>trazerGoogle()),aviso));
   return [topo,det,google];
 }
