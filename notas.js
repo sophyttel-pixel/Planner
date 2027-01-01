@@ -128,7 +128,10 @@ function quadro(n,chave,num){
     for(let y=48;y<H;y+=48){if(papel==='pautado'||papel==='quadriculado')l(0,y,W,y);if(papel==='pontilhado')for(let i=48;i<W;i+=48)x.fillRect(i-2,y-2,4,4)}
     if(papel==='quadriculado')for(let i=48;i<W;i+=48)l(i,0,i,H)};
   const fundo=()=>{const c=el('canvas',{width:1200,height:48}),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,1200,48);x.translate(0,-48);desenhaPapel(x,1200,97);cv.style.background=`#fff url(${c.toDataURL()}) repeat-y top/100%`};
-  const guarda=async()=>{try{(await lojaNotas('readwrite')).put({h:cv.height,papel,tracos},chave)}catch{alerta('Não consegui salvar o desenho.')}};
+  let tSalva,rafP=0;
+  const agenda=()=>{rafP||=requestAnimationFrame(()=>{rafP=0;pinta()})};
+  const grave=async()=>{if(!tSalva)return;clearTimeout(tSalva);tSalva=0;document.removeEventListener('visibilitychange',grave);try{(await lojaNotas('readwrite')).put({h:cv.height,papel,tracos},chave)}catch{alerta('Não consegui salvar o desenho.')}};
+  const guarda=()=>{clearTimeout(tSalva);tSalva=setTimeout(grave,500);document.addEventListener('visibilitychange',grave)};
   const muda=novo=>{antes.push(tracos);if(antes.length>50)antes.shift();depois=[];tracos=novo};
   const volta=(de,para)=>{if(!de.length)return;para.push(tracos);tracos=de.pop();sel=[];pinta();guarda()};
   const carregado=lojaNotas('readonly').then(s=>new Promise(ok=>{const r=s.get(chave);r.onsuccess=()=>{const d=r.result;if(d){cv.height=d.h;tracos=d.tracos;papel=d.papel||papel}pronto=true;sp.value=papel;fundo();pinta();ok()}})).catch(()=>alerta('Não consegui abrir o desenho.'));
@@ -139,13 +142,15 @@ function quadro(n,chave,num){
   const apaga=([x,y])=>{const perto=(t,i)=>Math.hypot(t.p[i]-x,t.p[i+1]-y)<22;let mudou=false;
     const novo=tracos.flatMap(t=>{if(t.src||t.txt||t.fita)return [t];const partes=[[]];let tocou=false;for(let i=0;i<t.p.length;i+=3){if(perto(t,i)){tocou=true;partes.push([])}else partes.at(-1).push(...t.p.slice(i,i+3))}
       if(!tocou)return [t];mudou=true;return modo==='apagaTraco'?[]:partes.filter(p=>p.length).map(p=>({...t,p}))});
-    if(mudou){tracos=novo;pinta()}};
+    if(mudou){tracos=novo;agenda()}};
   const forma=([x,y])=>{const [a,b]=ini;if(fer==='reta')return denso([ini,[x,y]]);if(fer==='retangulo')return denso([ini,[x,b],[x,y],[a,y],ini]);
     return denso(Array.from({length:49},(_,i)=>[(a+x)/2+Math.abs(x-a)/2*Math.cos(i*Math.PI/24),(b+y)/2+Math.abs(y-b)/2*Math.sin(i*Math.PI/24)]))};
 
-  cv.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
+  const nativo=typeof Touch!=='undefined'&&'touchType' in Touch.prototype;
+  const segura=e=>{if(!(nativo&&soCaneta)||[...e.changedTouches].some(t=>t.touchType==='stylus'))e.preventDefault()};
+  cv.addEventListener('touchstart',segura,{passive:false});cv.addEventListener('touchmove',segura,{passive:false});
   cv.onpointerdown=e=>{
-    if(!pronto||ativo!==null)return;
+    if(!pronto||ativo!==null||(nativo&&soCaneta&&e.pointerType==='touch'))return;
     ativo=e.pointerId;cv.setPointerCapture(ativo);ult=[e.clientX,e.clientY];ini=pos(e);
     if(soCaneta&&e.pointerType==='touch')return;
     modo=e.pointerType==='pen'&&e.buttons&34?'apaga':fer;parado=Date.now();
@@ -164,15 +169,15 @@ function quadro(n,chave,num){
     if(soCaneta&&e.pointerType==='touch'){rolo.scrollLeft+=ult[0]-e.clientX;(cv.closest('.cheia')||window).scrollBy(0,ult[1]-e.clientY);ult=[e.clientX,e.clientY];return}
     const q=pos(e);
     if(atual==='apaga')apaga(q);
-    else if(atual==='laco'){laco.push(q);pinta()}
-    else if(atual==='move'){const dx=q[0]-ini[0],dy=q[1]-ini[1];ini=q;const novos=sel.map(t=>({...t,p:t.p.map((v,i)=>t.src?v+(i?dy:dx):i%3===0?v+dx:i%3===1?v+dy:v)}));tracos=tracos.map(t=>sel.includes(t)?novos[sel.indexOf(t)]:t);sel=novos;pinta()}
-    else if(atual?.fita){atual.p.splice(3,2,...q);pinta()}
-    else if(atual){if(fer==='caneta'||fer==='marca'){const u=atual.p.length;if(Math.hypot(q[0]-atual.p[u-3],q[1]-atual.p[u-2])>4)parado=Date.now();atual.p.push(...q,pr(e));if(fer==='caneta')linha(g,atual,atual.p.length-3);else pinta()}else{atual.p=forma(q);pinta()}}
+    else if(atual==='laco'){laco.push(q);agenda()}
+    else if(atual==='move'){const dx=q[0]-ini[0],dy=q[1]-ini[1];ini=q;const novos=sel.map(t=>({...t,p:t.p.map((v,i)=>t.src?v+(i?dy:dx):i%3===0?v+dx:i%3===1?v+dy:v)}));tracos=tracos.map(t=>sel.includes(t)?novos[sel.indexOf(t)]:t);sel=novos;agenda()}
+    else if(atual?.fita){atual.p.splice(3,2,...q);agenda()}
+    else if(atual){if(fer==='caneta'||fer==='marca'){const u=atual.p.length;if(Math.hypot(q[0]-atual.p[u-3],q[1]-atual.p[u-2])>4)parado=Date.now();atual.p.push(...q,pr(e));if(fer==='caneta')linha(g,atual,atual.p.length-3);else agenda()}else{atual.p=forma(q);agenda()}}
   };
   cv.onpointerup=cv.onpointercancel=e=>{if(e.pointerId!==ativo)return;
-    if((modo==='caneta'||modo==='marca')&&atual?.p&&Date.now()-parado>600){const p=atual.p,a=[p[0],p[1]],z=[p.at(-3),p.at(-2)];if(Math.hypot(z[0]-a[0],z[1]-a[1])>60)atual.p=denso([a,z])}
+    if((modo==='caneta'||modo==='marca')&&atual?.p&&Date.now()-parado>600){const p=atual.p,a=[p[0],p[1]],z=[p.at(-3),p.at(-2)];if(Math.hypot(z[0]-a[0],z[1]-a[1])>60){atual.p=denso([a,z]);modo='reta'}}
     if(atual==='laco'){sel=tracos.filter(t=>{if(t.fixo)return false;const [x,y,X,Y]=caixa(t);return t.src?dentro((x+X)/2,(y+Y)/2,laco):t.p.some((v,i)=>i%3===0&&dentro(v,t.p[i+1],laco))});laco=null}
-    ativo=atual=null;pinta();guarda()};
+    ativo=atual=null;if(modo!=='caneta')pinta();guarda()};
 
   const b=(txt,fn)=>el('button',{type:'button',textContent:txt,onclick:fn});
   const barra=(...f)=>el('div',{className:'nt-l'},...f);
@@ -185,7 +190,7 @@ function quadro(n,chave,num){
   const arq=el('input',{type:'file',accept:'image/*',hidden:true,onchange:async()=>{const f=arq.files[0];if(!f||!pronto)return;
     try{const m=await createImageBitmap(f),k=Math.min(1,1000/m.width,1200/m.height),W=m.width*k,H=m.height*k,c=el('canvas',{width:W,height:H});c.getContext('2d').drawImage(m,0,0,W,H);
       const y=Math.max(20,Math.min(cv.height-H-20,200));muda([...tracos,{src:c.toDataURL('image/jpeg',.85),p:[100,y],W,H}]);pinta();guarda()}catch{alerta('Não consegui abrir essa imagem.')}arq.value=''}});
-  const dedo=b('',()=>{soCaneta=!soCaneta;rotulo()}),rotulo=()=>dedo.textContent=soCaneta?'Dedo: rola':'Dedo: desenha';rotulo();
+  const dedo=b('',()=>{soCaneta=!soCaneta;rotulo()}),rotulo=()=>{dedo.textContent=soCaneta?'Dedo: rola':'Dedo: desenha';cv.style.touchAction=nativo&&soCaneta?'pan-x pan-y':'none'};rotulo();
   const rolo=el('div',{style:'overflow-x:auto;border:1px solid var(--medio);border-radius:12px'},cv);
   function foto(){const c=el('canvas',{width:cv.width,height:cv.height}),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);desenhaPapel(x,c.width,c.height);const s=sel;sel=[];pinta();x.drawImage(cv,0,0);sel=s;pinta();return c}
   const raiz=el('div',{},

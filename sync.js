@@ -130,8 +130,19 @@ async function trazerGoogle(){
 /* tarefas e prioridades do planner + compromissos do app */
 const itensPlanner=()=>[...S.tasks.map(t=>({o:t,date:t.date,t:t.t})),...Object.entries(S.semanas||{}).flatMap(([wk,w])=>w.pri.map(p=>({o:p,date:wk<dia()&&dia(-6)<=wk?dia():wk,t:'⭐ '+p.t})))];
 let enviando=false;
+/* aviso fixo no rodapé, sempre visível; com links que funcionam sem a janela de permissão */
+function avisoGoogle(msg,lista=[]){
+  document.getElementById('aviso-google')?.remove();
+  const caixa=el('div',{id:'aviso-google',role:'status',style:'position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));max-height:55vh;overflow:auto;z-index:50;padding:14px;border-radius:14px;background:var(--card);border:2px solid var(--medio);box-shadow:0 6px 24px #0004'});
+  caixa.append(el('p',{textContent:msg,style:'margin:0 0 8px'}),...lista.map(e=>el('a',{href:linkGoogle(e),target:'_blank',rel:'noopener',textContent:'➕ '+e.t+' ('+e.date.split('-').reverse().join('/')+')',style:'display:block;padding:10px 0;color:inherit'})),el('button',{textContent:'Fechar',onclick:()=>caixa.remove()}));
+  document.body.append(caixa);
+}
+function linkGoogle(e){
+  const c=corpoEvento(e),f=v=>(v.date||v.dateTime).replace(/[-:]/g,'');
+  return 'https://calendar.google.com/calendar/render?'+new URLSearchParams({action:'TEMPLATE',text:c.summary,dates:f(c.start)+'/'+f(c.end),...(c.start.timeZone&&{ctz:c.start.timeZone})});
+}
 async function sincronizarGoogle(quieto){
-  if(enviando)return;
+  if(enviando)return quieto||avisoGoogle('Ainda esperando o Google. Se a janela não abriu, feche o app e abra de novo.');
   if(!window.firebase)return quieto||alerta('Sem internet para falar com o Google Agenda.');
   enviando=true;
   try{
@@ -139,13 +150,19 @@ async function sincronizarGoogle(quieto){
     const tar=itens.filter(x=>!x.o.g&&!x.o.d&&x.date>=dia()),ev=(S.events||[]).filter(e=>!e.g&&!e.gid&&e.date>=dia());
     const vivos=new Set(itens.map(x=>x.o.id)),apagar=(S.enviados||[]).filter(i=>!vivos.has(i));
     if(tar.length||ev.length||apagar.length){
-      const t=await tokenGoogle();
+      const manuais=[...ev,...tar.map(x=>({id:x.o.id,date:x.date,t:x.t}))];
+      if(!quieto)avisoGoogle('Conectando ao Google… Se nada acontecer, toque em um item para salvar direto na agenda.',manuais);
+      let limite;
+      const t=await Promise.race([tokenGoogle(),new Promise((_,no)=>limite=setTimeout(()=>no({code:'sem resposta'}),45000))]).finally(()=>clearTimeout(limite));
       for(const e of ev){await agenda('POST','',corpoEvento(e),t);e.g=true}
       for(const x of tar){await agenda('POST','',corpoEvento({id:x.o.id,date:x.date,t:x.t}),t);x.o.g=true;(S.enviados||(S.enviados=[])).push(x.o.id)}
       for(const i of apagar){await agenda('DELETE','/'+idGoogle({id:i}),null,t);S.enviados=S.enviados.filter(v=>v!==i)}
-      salvar();if(!quieto){mudar();alerta(`Google Agenda atualizado: ${tar.length+ev.length} enviado(s)${apagar.length?', '+apagar.length+' apagado(s)':''}.`)}
-    }else if(!quieto)alerta('Está tudo no Google Agenda. Nada novo para enviar.');
-  }catch(x){if(!quieto)falhaAgenda(x)}
+      salvar();if(!quieto){mudar();avisoGoogle(`Google Agenda atualizado: ${tar.length+ev.length} enviado(s)${apagar.length?', '+apagar.length+' apagado(s)':''}.`)}
+    }else if(!quieto)avisoGoogle('Não há nada novo para enviar. Eventos com data passada ou já enviados ficam de fora.');
+  }catch(x){if(!quieto){
+    const itens=itensPlanner().filter(x=>!x.o.g&&!x.o.d&&x.date>=dia()).map(x=>({id:x.o.id,date:x.date,t:x.t}));
+    avisoGoogle('O envio automático falhou ('+(x.code||'sem conexão')+'). Toque em cada item para salvar na agenda.',[...(S.events||[]).filter(e=>!e.g&&!e.gid&&e.date>=dia()),...itens]);
+  }}
   finally{enviando=false}
 }
 /* depois de autorizado, envia sozinho enquanto a permissão valer (cerca de 55 min) */
