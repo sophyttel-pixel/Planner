@@ -1,7 +1,7 @@
 /* Anotações de aula: texto vai em S.notas (sincroniza); desenhos ficam neste aparelho */
 let notaAberta=null,telaNota=null,modoNota='teclado',soCaneta=true,bdNotas,tNota;
 const abrirBD=()=>bdNotas||=new Promise((ok,no)=>{const o=indexedDB.open('planner-notas',1);o.onupgradeneeded=()=>o.result.createObjectStore('d');o.onsuccess=()=>ok(o.result);o.onerror=()=>no(o.error)});
-const loja=async m=>(await abrirBD()).transaction('d',m).objectStore('d');
+const lojaNotas=async m=>(await abrirBD()).transaction('d',m).objectStore('d');
 
 function anotacoes(){
   S.notas||=[];
@@ -36,8 +36,8 @@ function editorNota(n){
     const ant=b('‹ Anterior',()=>folhear(pg-1)),prox=b('Próxima ›',()=>folhear(pg+1));ant.disabled=!pg;prox.disabled=pg===n.pags.length-1;
     desenho.replaceChildren(barra(ant,el('b',{textContent:`Página ${pg+1} de ${n.pags.length}`}),prox,
       b('+ Nova página',()=>{n.pags.splice(pg+1,0,id());salvar();folhear(pg+1)}),
-      b('Duplicar página',async()=>{const k=id(),r=(await loja('readonly')).get(n.pags[pg]);r.onsuccess=async()=>{if(r.result)(await loja('readwrite')).put(r.result,k);n.pags.splice(pg+1,0,k);salvar();folhear(pg+1)}}),
-      b('Excluir página',async()=>{if(n.pags.length<2||!confirm('Excluir esta página?'))return;const [k]=n.pags.splice(pg,1);salvar();folhear(pg);(await loja('readwrite')).delete(k)})),
+      b('Duplicar página',async()=>{const k=id(),r=(await lojaNotas('readonly')).get(n.pags[pg]);r.onsuccess=async()=>{if(r.result)(await lojaNotas('readwrite')).put(r.result,k);n.pags.splice(pg+1,0,k);salvar();folhear(pg+1)}}),
+      b('Excluir página',async()=>{if(n.pags.length<2||!confirm('Excluir esta página?'))return;const [k]=n.pags.splice(pg,1);salvar();folhear(pg);(await lojaNotas('readwrite')).delete(k)})),
       quadro(n,n.pags[pg],pg+1))};
   folhear(0);
 
@@ -50,15 +50,15 @@ function editorNota(n){
     bPdf.disabled=false;bPdf.textContent='📄 Importar PDF';pdf.value=''}}),bPdf=b('📄 Importar PDF',()=>pdf.click());
   const sons=el('div'),toca=blob=>sons.append(el('audio',{controls:true,src:URL.createObjectURL(blob),style:'width:100%'}));
   let grav=null,audios=[];
-  loja('readonly').then(l=>{const r=l.get(n.id+':audio');r.onsuccess=()=>{audios=r.result||[];audios.forEach(toca)}});
+  lojaNotas('readonly').then(l=>{const r=l.get(n.id+':audio');r.onsuccess=()=>{audios=r.result||[];audios.forEach(toca)}});
   const bGrav=b('🎙️ Gravar aula',async()=>{if(grav)return grav.stop();
     try{const som=await navigator.mediaDevices.getUserMedia({audio:true}),partes=[];grav=new MediaRecorder(som);
       grav.ondataavailable=e=>partes.push(e.data);
-      grav.onstop=async()=>{som.getTracks().forEach(t=>t.stop());const blob=new Blob(partes,{type:grav.mimeType});grav=null;bGrav.textContent='🎙️ Gravar aula';audios.push(blob);toca(blob);try{(await loja('readwrite')).put(audios,n.id+':audio')}catch{alerta('Não consegui salvar o áudio.')}};
+      grav.onstop=async()=>{som.getTracks().forEach(t=>t.stop());const blob=new Blob(partes,{type:grav.mimeType});grav=null;bGrav.textContent='🎙️ Gravar aula';audios.push(blob);toca(blob);try{(await lojaNotas('readwrite')).put(audios,n.id+':audio')}catch{alerta('Não consegui salvar o áudio.')}};
       grav.start();bGrav.textContent='⏹️ Parar gravação'}catch{alerta('Não consegui usar o microfone.')}});
   const cheia=b('⛶ Tela cheia',()=>{const c=sec.classList.toggle('cheia');sec.style.cssText=c?'position:fixed;inset:0;overflow:auto;z-index:20;border-radius:0':''});
   const sec=el('section',{className:'c full'},
-    barra(b('‹ Voltar',()=>{clearTimeout(tNota);grav?.stop();notaAberta=null;mudar()}),el('span'),b('📤 Exportar PDF',e=>exportarNota(n,e.target)),b('Excluir',async()=>{if(!confirm('Excluir esta anotação?'))return;grav?.stop();clearTimeout(tNota);S.notas=S.notas.filter(x=>x.id!==n.id);notaAberta=null;mudar();const l=await loja('readwrite');[...(n.pags||[n.id]),n.id+':audio'].forEach(k=>l.delete(k))})),
+    barra(b('‹ Voltar',()=>{clearTimeout(tNota);grav?.stop();notaAberta=null;mudar()}),el('span'),b('📤 Exportar PDF',e=>exportarNota(n,e.target)),b('Excluir',async()=>{if(!confirm('Excluir esta anotação?'))return;grav?.stop();clearTimeout(tNota);S.notas=S.notas.filter(x=>x.id!==n.id);notaAberta=null;mudar();const l=await lojaNotas('readwrite');[...(n.pags||[n.id]),n.id+':audio'].forEach(k=>l.delete(k))})),
     titulo,el('div',{className:'row'},mat),barra(...abas,cheia,bGrav,bPdf,pdf),sons,texto,desenho);
   sec.dataset.id=n.id;
   return sec;
@@ -88,10 +88,10 @@ function quadro(n,chave,num){
     for(let y=48;y<H;y+=48){if(papel==='pautado'||papel==='quadriculado')l(0,y,W,y);if(papel==='pontilhado')for(let i=48;i<W;i+=48)x.fillRect(i-2,y-2,4,4)}
     if(papel==='quadriculado')for(let i=48;i<W;i+=48)l(i,0,i,H)};
   const fundo=()=>{const c=el('canvas',{width:1200,height:48}),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,1200,48);x.translate(0,-48);desenhaPapel(x,1200,97);cv.style.background=`#fff url(${c.toDataURL()}) repeat-y top/100%`};
-  const guarda=async()=>{try{(await loja('readwrite')).put({h:cv.height,papel,tracos},chave)}catch{alerta('Não consegui salvar o desenho.')}};
+  const guarda=async()=>{try{(await lojaNotas('readwrite')).put({h:cv.height,papel,tracos},chave)}catch{alerta('Não consegui salvar o desenho.')}};
   const muda=novo=>{antes.push(tracos);if(antes.length>50)antes.shift();depois=[];tracos=novo};
   const volta=(de,para)=>{if(!de.length)return;para.push(tracos);tracos=de.pop();sel=[];pinta();guarda()};
-  const carregado=loja('readonly').then(s=>new Promise(ok=>{const r=s.get(chave);r.onsuccess=()=>{const d=r.result;if(d){cv.height=d.h;tracos=d.tracos;papel=d.papel||papel}pronto=true;sp.value=papel;fundo();pinta();ok()}})).catch(()=>alerta('Não consegui abrir o desenho.'));
+  const carregado=lojaNotas('readonly').then(s=>new Promise(ok=>{const r=s.get(chave);r.onsuccess=()=>{const d=r.result;if(d){cv.height=d.h;tracos=d.tracos;papel=d.papel||papel}pronto=true;sp.value=papel;fundo();pinta();ok()}})).catch(()=>alerta('Não consegui abrir o desenho.'));
 
   const pos=e=>{const r=cv.getBoundingClientRect(),k=cv.width/r.width;return [Math.round((e.clientX-r.left)*k),Math.round((e.clientY-r.top)*k)]};
   const pr=e=>e.pointerType==='pen'?e.pressure||.5:.5;
@@ -211,7 +211,7 @@ async function importaPDF(n,f){
   for(let i=1;i<=doc.numPages;i++){
     const p=await doc.getPage(i),v=p.getViewport({scale:1200/p.getViewport({scale:1}).width}),c=el('canvas',{width:1200,height:Math.round(v.height)});
     await p.render({canvasContext:c.getContext('2d'),viewport:v}).promise;
-    const k=id(),l=await loja('readwrite');
+    const k=id(),l=await lojaNotas('readwrite');
     l.put({h:c.height,papel:'liso',tracos:[{src:c.toDataURL('image/jpeg',.8),p:[0,0],W:1200,H:c.height,fixo:true}]},k);
     n.pags.push(k);
   }
