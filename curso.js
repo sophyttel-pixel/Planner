@@ -83,15 +83,21 @@ E|Faça um simulado completo e anote os pontos de cada prova.
 `.trim().split('\n@').map(b=>b.replace(/^@/,'').split('\n'));
 
 function cursoTela(){
-  const intro=card('📚 Curso completo até o B2',texto('Siga na ordem. Em cada módulo: estude as regras, ouça os exemplos, faça os exercícios e a produção. Depois marque o módulo em Meu plano.'));
+  const intro=card('📚 Curso completo até o B2',texto('Abra um módulo e siga as seções. Ao passar na prova, marque o módulo em Meu plano.'));
   intro.classList.add('full');
   return [intro,...CURSO_MOD.map(([nome,...ls],m)=>{
     let n=0;
-    return passo('c'+m,nome,...ls.map(l=>{
+    const item=l=>{
       if(l[0]==='*'){const [t,r,ex]=l.slice(1).split('|');return el('div',{},el('h3',{textContent:t}),texto(r),...(ex?[el('p',{},el('i',{textContent:ex})),ouvir(ex)]:[]))}
-      if(l[0]==='V'){const v=l.slice(2);return el('div',{},el('h3',{textContent:'Vocabulário (pesquise e crie uma frase com cada)'}),texto(v),ouvir(v))}
+      if(l[0]==='V'){const v=l.slice(2);return el('div',{},texto(v),ouvir(v))}
       if(l[0]==='?'){const [q,a]=l.slice(1).split('=');return exerc(`c${m}-${n++}`,q,[a],'Reveja a regra acima.')}
       return livre(`c${m}-e`,l.slice(2));
-    }),...extra(m));
+    };
+    const x=extra(m);
+    const sec=(s,t,f)=>{if(!f.length)return [];const d=recolhe(`c${m}-s${s}`,t,...f);d.id=`c${m}-s${s}`;return [d]};
+    const de=c=>ls.filter(l=>l[0]===c).map(item);
+    return passo('c'+m,nome,
+      ...sec('r','1. Regras',de('*')),...sec('v','2. Vocabulário',de('V')),...sec('e','3. Exercícios',de('?')),
+      ...sec('l','4. Leitura',x.slice(1,2)),...sec('p','5. Escrita',de('E')),...sec('t','6. Fala e prova',x.slice(3)));
   })];
 }

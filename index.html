@@ -64,7 +64,7 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;box-si
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="sync.js"></script>
 <script src="notas.js"></script>
-<script src="plano.js"></script><script src="curso.js"></script><script src="a21.js"></script><script src="a22.js"></script><script src="b11.js"></script><script src="provas.js"></script>
+<script src="plano.js"></script><script src="curso.js"></script><script src="a21.js"></script><script src="a22.js"></script><script src="b11.js"></script><script src="provas.js"></script><script src="hoje.js"></script>
 <script>
 const MENU={'Dia a dia':['🏠 Início','🗓️ Planner semanal','📅 Calendário','💰 Finanças'],'Estudos':['🐾 Medicina Veterinária','🥐 Francês B2','📚 Leitura','📝 Anotações'],'VetJr':['🤝 VetJr'],'Corpo':['🩺 Saúde','🏋️ Treinos'],'Meus dados':['💾 Backup']};
 const ETAPA2=['💰 Finanças','🐾 Medicina Veterinária','🥐 Francês B2','🏋️ Treinos'];
@@ -1754,7 +1754,7 @@ Carta: Madame, Monsieur, … Je vous prie d’agréer, Madame, Monsieur, mes sal
 5. Traduza: Apesar do cansaço, continuei a estudar.
 #Respostas
 1. avais su · 2. allions · 3. dont · 4. viendrait · 5. Malgré la fatigue, j’ai continué à étudier.`};
-let frAba='Semana',frNivel='A2',frUni=-1,frLista=false;
+let frAba='Hoje',frNivel='A2',frUni=-1,frLista=false;
 const botoes=(lista,atual,fn)=>el('div',{className:'row',style:'flex-wrap:wrap'},...lista.map(x=>bt(x,()=>{fn(x);render()},x===atual?'p':'')));
 function aulas(){
   const livro=frNivel==='Livro',blocos=(livro?TEORIA:NIVEIS[frNivel]).split('\n@');
@@ -1773,7 +1773,9 @@ function frances(){
   const i=Math.min(SEM.length-1,Math.max(0,Math.floor(dias/7))),feitas=Object.keys(f.livro).length;
   const data=k=>new Date(2027,0,4+7*k).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});
   const marca=(k,rot)=>el('label',{className:'row'},el('input',{type:'checkbox',checked:!!f.livro[k],onchange:()=>{f.livro[k]?delete f.livro[k]:f.livro[k]=1;mudar()}}),el('span',{textContent:rot,className:f.livro[k]?'done':''}));
-  const topo=el('section',{className:'c hero full'},el('h1',{textContent:'Francês A2 → B2'}),texto(`${feitas} de 25 semanas concluídas`),el('progress',{value:feitas,max:25,style:'width:100%',ariaLabel:'Semanas concluídas'}),botoes(['Meu plano','Curso','A2.1','A2.2','B1.1','Aula 1','Semana','Teoria','Cahier'],frAba,x=>{frAba=x;frUni=-1}));
+  const principais=['Hoje','Curso','Meu plano','Cahier'],outras=['A2.1','A2.2','B1.1','Aula 1','Semana','Teoria'],abrir2=x=>{frAba=x;frUni=-1};
+  const topo=el('section',{className:'c full'},botoes(principais,frAba,abrir2),recolhe('fr-mais','Mais materiais',botoes(outras,frAba,abrir2)));
+  if(frAba==='Hoje')return [topo,...hojeTela()];
   if(frAba==='Meu plano')return [topo,...planoTela()];
   if(frAba==='Aula 1')return [topo,...aula1Tela()];
   if(frAba==='Curso')return [topo,...cursoTela()];

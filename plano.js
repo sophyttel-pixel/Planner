@@ -15,7 +15,7 @@ function planoTela(){
     tabela(['Questão','O que revisar'],[['1 e 6','Passé composé: não esqueça o auxiliar; com être, o particípio concorda (você: feminino). Atenção aos acentos.'],['2','Depois da negação, o partitivo muda.'],['3 e 4','lui, y, en; imparfait × passé composé.'],['5','Faltou parte dos motivos nas duas respostas.'],['6','Elisão antes de vogal; piscine é feminino.'],['7 e 9','Futur, conditionnel e subjonctif.'],['10','O trabalho remoto economiza tempo; a desvantagem é outra. Rares sont ceux qui = poucos são os que.']]));
   const ritmo=card('⏱️ Seu ritmo',texto('Faltam cerca de 435 h para o B2. Em 6 meses com 6 h por semana seriam só 156 h (meio do B1).'),
     el('div',{style:'display:flex;flex-wrap:wrap;gap:8px'},...[[6,'6 h: uns 17 meses (recomendado)'],[17,'17 h: uns 6 meses']].map(([h,t])=>bt(t,()=>{p.h=h;mudar()},p.h===h?'p':''))),
-    texto('Atenção: a aba Semana segue um cronograma intensivo de 25 semanas, que não cabe em 6 h semanais. Para este ritmo, guie-se por este plano.'));
+    texto('O checklist da aba Hoje se ajusta à meta escolhida aqui.'));
   const mods=card('🗺️ Programação',texto(`${feito} de ${total} h concluídas. Avance com 70% ou mais na prova do módulo (compreender e produzir, oral e escrito).`),el('progress',{value:feito,max:total,style:'width:100%',ariaLabel:'Horas concluídas'}),
     ...MODS.map(([n,o,h],i)=>{soma+=h;return el('label',{className:'row'},el('input',{type:'checkbox',checked:!!p.ok[i],onchange:()=>{p.ok[i]?delete p.ok[i]:p.ok[i]=1;mudar()}}),el('span',{className:p.ok[i]?'done':''},el('b',{textContent:`${n} · ${h} h · até ${fim(soma)}`}),el('br'),'Ao final, você vai '+o+'.'))}));
   mods.classList.add('full');
