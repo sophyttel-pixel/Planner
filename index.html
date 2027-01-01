@@ -1775,7 +1775,7 @@ function frances(){
   const marca=(k,rot)=>el('label',{className:'row'},el('input',{type:'checkbox',checked:!!f.livro[k],onchange:()=>{f.livro[k]?delete f.livro[k]:f.livro[k]=1;mudar()}}),el('span',{textContent:rot,className:f.livro[k]?'done':''}));
   const principais=['Hoje','Curso','Meu plano','Cahier'],outras=['A2.1','A2.2','B1.1','Aula 1','Semana','Teoria'],abrir2=x=>{frAba=x;frUni=-1};
   const topo=el('section',{className:'c full'},botoes(principais,frAba,abrir2),recolhe('fr-mais','Mais materiais',botoes(outras,frAba,abrir2)));
-  if(frAba==='Hoje')return [topo,...hojeTela()];
+  if(frAba==='Hoje')return [topo,...(typeof hojeTela==='function'?hojeTela():[card('Falta um arquivo',texto('Envie o hoje.js para a mesma pasta do app e abra de novo.'))])];
   if(frAba==='Meu plano')return [topo,...planoTela()];
   if(frAba==='Aula 1')return [topo,...aula1Tela()];
   if(frAba==='Curso')return [topo,...cursoTela()];
