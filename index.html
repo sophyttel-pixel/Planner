@@ -118,7 +118,12 @@ let ckDia=null;
 const ckSegunda=()=>{let d=new Date();d.setHours(12,0,0,0);const ini=new Date(2027,0,4,12);if(d<ini)d=ini;d.setDate(d.getDate()-(d.getDay()+6)%7);return d};
 const ckTempo=m=>m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+String(m%60).padStart(2,'0'):'');
 
-function irCurso(m,s){frAba='Curso';vAbertos.add('a1c'+m);vAbertos.add(`c${m}-s${s}`);render();
+function irCurso(m,s){
+  /* módulo sem leitura e prova no Curso (A2.1): abre a lição correspondente */
+  const alvo={l:'Leitura',t:'Prova'}[s];
+  if(alvo&&!MAT[m]){const i=ckLicoes(m).findIndex(d=>d.querySelector('summary').textContent.includes(alvo));
+    if(i>=0){ckLic=[m,i];frAba='Lição';render();scrollTo(0,0);return}}
+  frAba='Curso';vAbertos.add('a1c'+m);vAbertos.add(`c${m}-s${s}`);render();
   setTimeout(()=>document.getElementById(`c${m}-s${s}`)?.scrollIntoView({block:'start'}),0)}
 
 /* Módulo B1.2: opinião e conselhos */
@@ -299,6 +304,20 @@ function ckComB2(semana,m,p,antes){
   [...ts].sort((a,b)=>b.min-a.min).forEach(t=>{const tira=Math.max(0,Math.min(45-min,t.min-5));t.min-=tira;min+=tira});
   ts.push({id:'b2u-'+x.i+x.k,lic:['b2u',x.i],min,t:`B2 do livro: unidade ${x.t} (parte ${x.k==='a'?1:2})`,txt:x.k==='a'?'Regra, vocabulário, diálogo e exercícios.':'Faça as páginas do Cahier no fim da unidade e escreva a produção.'});
 }
+/* links de apoio de cada tarefa do dia */
+function linksTarefa(x,m){
+  const link=(t,href)=>el('a',{href,target:'_blank',rel:'noopener',textContent:t,style:'display:inline-block;padding:8px 10px;white-space:nowrap'});
+  const tv=link('📺 TV5Monde','https://apprendre.tv5monde.com/'),rfi=link('📻 RFI','https://francaisfacile.rfi.fr/fr');
+  if(/^(Ouvir sem|Ouvir com|Sombra)/.test(x.t)){
+    const busca=m<1?'routine quotidienne':m<3?'vie quotidienne débutant':m<6?'interview B1':'débat société';
+    return [link('▶️ Easy French','https://www.youtube.com/results?search_query='+encodeURIComponent('Easy French '+busca)),m<3?tv:rfi];
+  }
+  if(x.t==='Pesquisar o vocabulário')return [link('📘 Dicionário','https://dictionary.reverso.net/french-portuguese/')];
+  if(/^(Ler o texto|Resumir)/.test(x.t))return [m<6?tv:rfi];
+  if(x.t.startsWith('Pedir correção'))return [link('✍️ Claude','https://claude.ai/')];
+  if(!x.lic&&!x.s&&/exercícios/.test(x.t))return [bt('Abrir curso',()=>{frAba='Curso';render();scrollTo(0,0)})];
+  return [];
+}
 function hojeTela(){
   const p=PF(),f=F();f.check||={};
   const ini=ckSegunda(),chave=ini.toLocaleDateString('sv'),ok=f.check[chave]||={};
@@ -341,7 +360,7 @@ function hojeTela(){
     ...d.ts.map(x=>el('div',{className:'tarefa'+(ok[x.id]?' feita':'')},
       el('input',{type:'checkbox',id:'t'+x.id,checked:!!ok[x.id],onchange:()=>{ok[x.id]?delete ok[x.id]:ok[x.id]=1;mudar()}}),
       el('label',{htmlFor:'t'+x.id},el('b',{textContent:x.t}),el('small',{textContent:`${ckTempo(x.min)}. ${x.txt}`})),
-      ...(x.lic?[bt('Abrir',()=>{ckLic=x.lic;frAba='Lição';render();scrollTo(0,0)})]:x.s?[bt('Abrir',()=>irCurso(m,x.s))]:[]))));
+      ...(x.lic?[bt('Abrir',()=>{ckLic=x.lic;frAba='Lição';render();scrollTo(0,0)})]:x.s?[bt('Abrir',()=>irCurso(m,x.s))]:[]),...linksTarefa(x,m))));
   lista.classList.add('full');
   return [resumo,lista];
 }
@@ -1851,7 +1870,7 @@ y = lugar (J’y allais). en = “de + coisa” ou quantidade (J’en garde un b
 Adjetivo vem em geral depois do nome (une plage calme); petit, grand, beau, bon, vieux, jeune vêm antes.
 Vocabulário: un souvenir, la mer, la campagne, la montagne, il fait chaud, il pleut.
 – Tu te souviens de tes vacances ? – Oui ! On allait à la mer et j’adorais ça.
-#Quand j’___ (être) petite, je jouais dehors.=étais;La plage ? J’___ vais souvent.=y;Nous ___ (avoir) un chien.=avions
+#Quand j’___ (être) petite, je jouais dehors.=étais;La plage ? J’___ vais souvent.=y;Avant, nous ___ (avoir) un chien.=avions
 #Descreva em 5 frases uma lembrança de infância.
 @3 Comme à la maison|41|Alugar, lamentar, consolar
 qui = sujeito (la femme qui parle); que = objeto (le lit que j’achète); où = lugar (la ville où je vis).
@@ -1877,7 +1896,7 @@ on = alguém, as pessoas ou nós (verbo na 3ª do singular).
 Utilidade: ça sert à / c’est pour + infinitivo. Esperança: j’espère que + futuro. Surpresa: Ça alors ! C’est incroyable !
 Vocabulário: un appareil, un écran, un portable, télécharger, allumer, éteindre.
 – À quoi ça sert ? – Ça sert à mesurer la température.
-#Demain, il ___ (faire) beau.=fera;Si tu viens, on ___ (voir) un film.=verra;Nous ___ (être) vétérinaires.=serons
+#Demain, il ___ (faire) beau.=fera;Si tu viens, on ___ (voir) un film.=verra;Dans cinq ans, nous ___ (être) vétérinaires.=serons
 #Imagine sua vida em 10 anos em 5 frases.
 @6 En cuisine|83|Dar instruções, pedir no restaurante
 en com quantidade: Des œufs ? J’en prends trois.
@@ -1886,7 +1905,7 @@ Restrição: ne … que = só (Je ne mange que des légumes).
 Instruções: imperativo (Coupez, ajoutez, mélangez). Alerta: Attention, c’est chaud !
 Vocabulário: la viande, le poisson, les herbes, une cuillère, saignant, à point, bien cuit.
 – Vous avez choisi ? – Je vais prendre le poisson. – C’était délicieux / trop salé.
-#Des pommes ? J’___ veux deux.=en;Je ne bois ___ de l’eau (só).=que;Il ___ laver les mains.=faut
+#Des pommes ? J’___ veux deux.=en;Je ne bois ___ de l’eau (só).=que;Il ___ se laver les mains.=faut
 #Escreva uma receita simples com 4 verbos no imperativo.
 @7 À votre santé|97|Falar de saúde e opinar
 COD (sem preposição): me, te, le, la, nous, vous, les. COI (à + pessoa): me, te, lui, nous, vous, leur. Vêm antes do verbo: Je le soigne ; je lui parle.
@@ -1912,7 +1931,7 @@ Desejo: je voudrais, j’aimerais. Conselho: tu devrais. Pedido: pourriez-vous�
 Gérondif: en + radical de “nous” + ant (en réparant). Irregulares: étant, ayant, sachant. Indica modo ou simultaneidade.
 Vocabulário: réparer, recycler, échanger, un outil, le bois, le tissu, d’occasion.
 – Pourriez-vous m’aider à réparer mon vélo ? – Bien sûr.
-#Tu ___ (devoir) recycler.=devrais;On économise en ___ (réparer).=réparant;J’___ (aimer) un vélo d’occasion.=aimerais
+#Conselho gentil: tu ___ (devoir) recycler.=devrais;On économise en ___ (réparer).=réparant;J’___ (aimer) un vélo d’occasion.=aimerais
 #Dê 3 conselhos para consumir menos.
 @10 Envies d’ailleurs|139|Viajar, narrar, reclamar
 Passé composé = ação pontual; imparfait = cenário (Il pleuvait quand je suis arrivée).
@@ -2139,7 +2158,7 @@ Vocabulário: une toile, une exposition, émouvant, bouleverser, éprouver.
 #Escreva sua reação a uma obra de arte (150 palavras).`;
 /* Cahiers: páginas de cada unidade, lidas do PDF importado neste aparelho */
 const CAH_UNI={
-  A2:{k:'cahA2',ini:[3,15,27,39,51,63,75,87,99,111,123,135,147],gab:[155,155,156,158,159,160,161,161,162,163,164,165]},
+  A2:{k:'cahA2',ini:[3,15,27,39,51,63,75,87,99,111,123,135,147],gab:[155,155,156,158,158,160,161,161,162,163,164,165]},
   B1:{k:'cahB1',ini:[3,15,27,39,51,63,75,87,99,111,123,135,147],gab:[156,156,158,159,160,161,162,163,164,165,166,167]},
   B2:{k:'cahier',ini:[5,17,29,43,55,69,81,95,107,121,133,147,159],gab:[166,168,170,172,174,177,179,181,183,185,187,189]}
 };
@@ -2172,7 +2191,7 @@ function a2Livro(L_=A2L,key='a2l',nome='A2'){
   return [card(nome+': 12 unidades',texto('Roteiro: 1) leia a regra; 2) leia o diálogo em voz alta; 3) responda sem consultar; 4) escreva a produção e peça correção. Refaça a unidade se errar mais de 1 exercício.')),
   ...L_.slice(1).split('\n@').map((b,i)=>{
     const L=b.split('\n'),[t,pag,obj]=L[0].split('|'),corpo=L.slice(1,-2),qs=L.at(-2).slice(1).split(';').map(x=>x.split('=')),r=f[key][i]||=[];
-    const norm=s=>(s||'').trim().toLowerCase().replace(/'/g,'’');
+    const norm=s=>(s||'').toLowerCase().replace(/'/g,'’').replace(/[.!?]+\s*$/,'').replace(/\s+/g,' ').trim();
     const saida=el('p',{role:'status',style:'white-space:pre-wrap;font-weight:600'});
     return dobra(key+i,'Unidade '+t,'Livro p. '+pag+'. Objetivo: '+obj,
       ...corpo.map(texto),
