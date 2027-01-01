@@ -660,20 +660,22 @@ function estudos(){
     return [...aviso_,...corpo];
   }
   const [s,n]=mat.split('|');
+  migraNotas();
   const lista=S.mats.filter(m=>m.m===mat);
   const t=el('input',{placeholder:'Título da aula',ariaLabel:'Título da aula',value:rasc.t,oninput:e=>rasc.t=e.target.value});
   const x=el('textarea',{rows:4,placeholder:'Cole aqui o texto ou a transcrição',ariaLabel:'Texto da aula',value:rasc.x,oninput:e=>rasc.x=e.target.value});
   const novoMat=card('➕ Nova aula em texto',t,x,el('div',{className:'row'},bt('Salvar texto',()=>{if(!rasc.x.trim())return diz('Cole um texto antes de salvar.');S.mats.push({id:id(),m:mat,t:rasc.t.trim()||'Aula '+(lista.length+1),txt:rasc.x});rasc={t:'',x:''};status='';mudar()},'p')));
   const mats=card('📎 Material',...(lista.length?lista.map(m=>{
     const d=el('div',{},el('div',{className:'row'},el('input',{type:'checkbox',checked:marcados.has(m.id),ariaLabel:'Usar '+m.t,onchange:e=>e.target.checked?marcados.add(m.id):marcados.delete(m.id)}),el('span',{textContent:m.t+(m.txt?'':' (sem texto)')}),
-      ...(m.nome?[bt('⬇️',async()=>baixar(m.nome,await req(lojaArq().get(m.id))),'x')]:[]),apagar('✕',()=>{S.mats.splice(S.mats.indexOf(m),1);if(m.nome)lojaArq('readwrite').delete(m.id)})));
-    if(m.txt)d.append(el('details',{},el('summary',{textContent:'Anotações'}),el('textarea',{rows:8,value:m.txt,ariaLabel:'Anotações de '+m.t,onchange:e=>{m.txt=e.target.value;salvar()}})),
+      ...(m.nome?[bt('⬇️',async()=>baixar(m.nome,await req(lojaArq().get(m.id))),'x')]:[]),apagar('✕',()=>{const a=(S.notas||[]).find(a=>a.id===m.nota);if(a)a.m='';S.mats.splice(S.mats.indexOf(m),1);if(m.nome)lojaArq('readwrite').delete(m.id)})));
+    if(m.txt)d.append(el('details',{},el('summary',{textContent:'Anotações'}),el('textarea',{rows:8,value:m.txt,ariaLabel:'Anotações de '+m.t,onchange:e=>{m.txt=e.target.value;const a=(S.notas||[]).find(a=>a.id===m.nota);if(a)a.x=m.txt;salvar()}})),
       ...(m.resumo?[el('details',{},el('summary',{textContent:'Resumo'}),texto(m.resumo))]:[]),
       bt(m.resumo?'Refazer resumo':'Gerar resumo',()=>resumir(m)));
-    if(!m.txt)d.append(el('textarea',{rows:3,placeholder:'Cole a transcrição ou o texto',ariaLabel:'Transcrição de '+m.t,onchange:e=>{m.txt=e.target.value.trim();mudar()}}));
+    if(!m.txt)d.append(el('textarea',{rows:3,placeholder:'Cole a transcrição ou o texto',ariaLabel:'Transcrição de '+m.t,onchange:e=>{m.txt=e.target.value.trim();const a=(S.notas||[]).find(a=>a.id===m.nota);if(a)a.x=m.txt;mudar()}}));
+    if(m.nota)d.append(bt('📝 Abrir anotação',()=>{notaAberta=m.nota;telaNota=null;ir('📝 Anotações')}));
     d.append(el('details',{},el('summary',{textContent:'Mover para outra matéria'}),seletorMateria('',v=>{
       if(!v||v===m.m)return;
-      m.m=v;marcados.delete(m.id);status=`“${m.t}” movido para ${nomeMat(v)}.`;mudar()},'Mover '+m.t,'Mover para…')));
+      m.m=v;const a=(S.notas||[]).find(a=>a.id===m.nota);if(a)a.m=v;marcados.delete(m.id);status=`“${m.t}” movido para ${nomeMat(v)}.`;mudar()},'Mover '+m.t,'Mover para…')));
     return d}):[vazio('Salve o texto da primeira aula para gerar um quiz.')]));
   const sel=el('input',{type:'number',min:5,max:100,value:nQ,ariaLabel:'Número de questões',style:'width:90px',oninput:e=>nQ=Math.min(100,Math.max(5,Math.round(+e.target.value)||50))});
   const pr=el('textarea',{rows:10,value:S.prompt||PROMPT,ariaLabel:'Meu prompt',oninput:e=>{S.prompt=e.target.value;salvar()}});

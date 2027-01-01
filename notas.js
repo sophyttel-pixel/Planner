@@ -3,8 +3,41 @@ let notaAberta=null,telaNota=null,modoNota='teclado',soCaneta=true,bdNotas,tNota
 const abrirBD=()=>bdNotas||=new Promise((ok,no)=>{const o=indexedDB.open('planner-notas',1);o.onupgradeneeded=()=>o.result.createObjectStore('d');o.onsuccess=()=>ok(o.result);o.onerror=()=>no(o.error)});
 const lojaNotas=async m=>(await abrirBD()).transaction('d',m).objectStore('d');
 
+document.head.append(Object.assign(document.createElement('style'),{textContent:`
+.nt{padding-top:calc(12px + env(safe-area-inset-top,0px))!important}
+.nt-l{display:flex;gap:6px;align-items:center;margin:8px 0;flex-wrap:wrap}
+.nt-l>input,.nt-l>select{flex:1;min-width:0}
+.nt button{padding:8px 12px;min-height:40px;margin:0}
+.nt-fim{margin-left:auto}
+.nt-abas{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0}
+.nt-fers{display:flex;gap:4px;overflow-x:auto;padding:4px 0;scrollbar-width:none}
+.nt .nt-fers button{flex:0 0 auto;min-width:62px;display:flex;flex-direction:column;align-items:center;gap:2px;background:transparent;padding:6px 8px}
+.nt .nt-fers button.p{background:var(--titulo);color:var(--card)}
+.nt-fers small{font-size:.68rem;white-space:nowrap}
+.nt .nt-cor{width:30px;height:30px;min-width:30px;min-height:30px;padding:0;border-radius:50%}
+.nt details>summary{cursor:pointer;padding:8px 0}
+.nt-st{margin:0;font-size:.85rem;opacity:.75}`}));
+
+/* Nota com matéria escolhida aparece em "Minhas aulas" (S.mats) e pode virar quiz */
+const chaveMateria=v=>{if(!v||v.includes('|'))return v||'';for(const [s,l] of Object.entries(MATERIAS))if(l.includes(v))return s+'|'+v;return ''};
+function guardaNaMateria(n){
+  S.mats||=[];
+  const i=S.mats.findIndex(m=>m.nota===n.id);
+  if(!n.m){if(i>=0)S.mats.splice(i,1);return}
+  const m=i>=0?S.mats[i]:{id:'nota-'+n.id,nota:n.id,txt:''};
+  if(i<0)S.mats.push(m);
+  m.m=n.m;m.t=n.t.trim()||'Anotação de '+n.d.split('-').reverse().join('/');
+  if(n.x.trim()||m.deNota){m.txt=n.x;m.deNota=!!n.x.trim()}
+}
+function migraNotas(){
+  let mudou=false;
+  for(const n of S.notas||[])if(n.m&&!n.m.includes('|')){n.m=chaveMateria(n.m);if(n.m){guardaNaMateria(n);mudou=true}}
+  if(mudou)salvar();
+}
+
 function anotacoes(){
   S.notas||=[];
+  migraNotas();
   const n=S.notas.find(x=>x.id===notaAberta);
   if(n){
     if(telaNota?.dataset.id!==n.id)telaNota=editorNota(n);
@@ -15,29 +48,30 @@ function anotacoes(){
   const nova=el('button',{className:'p full',textContent:'Nova anotação',onclick:()=>{const a={id:id(),t:'',m:'',x:'',d:dia()};S.notas.unshift(a);notaAberta=a.id;mudar()}});
   const busca=el('input',{type:'search',className:'full',placeholder:'Buscar anotação',ariaLabel:'Buscar anotação',oninput:()=>{const q=busca.value.toLowerCase();S.notas.forEach((a,i)=>cartoes[i].hidden=!(a.t+' '+a.m+' '+a.x).toLowerCase().includes(q))}});
   const cartoes=(S.notas.length?S.notas.map(a=>el('button',{className:'c',style:'text-align:left',onclick:()=>{notaAberta=a.id;render()}},
-    el('h2',{textContent:a.t||'Sem título'}),el('div',{textContent:(a.m?a.m+', ':'')+a.d.split('-').reverse().join('/')}))):[el('p',{className:'vazio',textContent:'Nenhuma anotação ainda. Crie a primeira para a próxima aula.'})]);
+    el('h2',{textContent:a.t||'Sem título'}),el('div',{textContent:(a.m?a.m.split('|').pop()+', ':'')+a.d.split('-').reverse().join('/')}))):[el('p',{className:'vazio',textContent:'Nenhuma anotação ainda. Crie a primeira para a próxima aula.'})]);
   return [nova,busca,...cartoes];
 }
 
 function editorNota(n){
-  const grava=()=>{clearTimeout(tNota);tNota=setTimeout(salvar,600)};
+  const grava=()=>{clearTimeout(tNota);tNota=setTimeout(()=>{guardaNaMateria(n);salvar()},600)};
   const titulo=el('input',{value:n.t,placeholder:'Título da aula',ariaLabel:'Título',oninput:()=>{n.t=titulo.value;grava()}});
-  const mats=[...new Set(Object.values(MATERIAS).flat())];
-  const mat=el('select',{ariaLabel:'Matéria',onchange:()=>{n.m=mat.value;grava()}},el('option',{value:'',textContent:'Escolha a matéria'}),...mats.map(m=>el('option',{textContent:m})));
-  mat.value=n.m;
+  const estado=el('p',{className:'nt-st'}),diz_=()=>estado.textContent=n.m?'Salva automaticamente em '+n.m.split('|')[1]+'.':'Escolha a matéria para a anotação aparecer na aba dela.';
+  const escolha=seletorMateria(n.m,v=>{n.m=v;diz_();grava()},'Matéria');diz_();
   const texto=el('textarea',{rows:18,placeholder:'Digite aqui…',ariaLabel:'Texto da anotação',oninput:()=>{n.x=texto.value;grava()}});
 
   const b=(txt,fn)=>el('button',{type:'button',textContent:txt,onclick:fn});
   const marca=(l,x)=>l.forEach(y=>y.className=y===x?'p':'');
-  const barra=(...f)=>el('div',{className:'row',style:'flex-wrap:wrap'},...f);
+  const barra=(...f)=>el('div',{className:'nt-l'},...f);
   const desenho=el('div');let pg=0;
   n.pags||=[n.id];
   const folhear=i=>{pg=Math.max(0,Math.min(i,n.pags.length-1));
     const ant=b('‹ Anterior',()=>folhear(pg-1)),prox=b('Próxima ›',()=>folhear(pg+1));ant.disabled=!pg;prox.disabled=pg===n.pags.length-1;
+    ant.textContent='‹';ant.ariaLabel='Página anterior';prox.textContent='›';prox.ariaLabel='Próxima página';
     desenho.replaceChildren(barra(ant,el('b',{textContent:`Página ${pg+1} de ${n.pags.length}`}),prox,
-      b('+ Nova página',()=>{n.pags.splice(pg+1,0,id());salvar();folhear(pg+1)}),
-      b('Duplicar página',async()=>{const k=id(),r=(await lojaNotas('readonly')).get(n.pags[pg]);r.onsuccess=async()=>{if(r.result)(await lojaNotas('readwrite')).put(r.result,k);n.pags.splice(pg+1,0,k);salvar();folhear(pg+1)}}),
-      b('Excluir página',async()=>{if(n.pags.length<2||!confirm('Excluir esta página?'))return;const [k]=n.pags.splice(pg,1);salvar();folhear(pg);(await lojaNotas('readwrite')).delete(k)})),
+      Object.assign(b('+ Página',()=>{n.pags.splice(pg+1,0,id());salvar();folhear(pg+1)}),{className:'nt-fim'})),
+      el('details',{},el('summary',{textContent:'Opções da página'}),barra(
+        b('Duplicar página',async()=>{const k=id(),r=(await lojaNotas('readonly')).get(n.pags[pg]);r.onsuccess=async()=>{if(r.result)(await lojaNotas('readwrite')).put(r.result,k);n.pags.splice(pg+1,0,k);salvar();folhear(pg+1)}}),
+        b('Excluir página',async()=>{if(n.pags.length<2||!confirm('Excluir esta página?'))return;const [k]=n.pags.splice(pg,1);salvar();folhear(pg);(await lojaNotas('readwrite')).delete(k)}))),
       quadro(n,n.pags[pg],pg+1))};
   folhear(0);
 
@@ -57,9 +91,15 @@ function editorNota(n){
       grav.onstop=async()=>{som.getTracks().forEach(t=>t.stop());const blob=new Blob(partes,{type:grav.mimeType});grav=null;bGrav.textContent='🎙️ Gravar aula';audios.push(blob);toca(blob);try{(await lojaNotas('readwrite')).put(audios,n.id+':audio')}catch{alerta('Não consegui salvar o áudio.')}};
       grav.start();bGrav.textContent='⏹️ Parar gravação'}catch{alerta('Não consegui usar o microfone.')}});
   const cheia=b('⛶ Tela cheia',()=>{const c=sec.classList.toggle('cheia');sec.style.cssText=c?'position:fixed;inset:0;overflow:auto;z-index:20;border-radius:0':''});
-  const sec=el('section',{className:'c full'},
-    barra(b('‹ Voltar',()=>{clearTimeout(tNota);grav?.stop();notaAberta=null;mudar()}),el('span'),b('📤 Exportar PDF',e=>exportarNota(n,e.target)),b('Excluir',async()=>{if(!confirm('Excluir esta anotação?'))return;grav?.stop();clearTimeout(tNota);S.notas=S.notas.filter(x=>x.id!==n.id);notaAberta=null;mudar();const l=await lojaNotas('readwrite');[...(n.pags||[n.id]),n.id+':audio'].forEach(k=>l.delete(k))})),
-    titulo,el('div',{className:'row'},mat),barra(...abas,cheia,bGrav,bPdf,pdf),sons,texto,desenho);
+  const sair=()=>{clearTimeout(tNota);grav?.stop();guardaNaMateria(n);notaAberta=null};
+  const salvarNa=b('Salvar na matéria',()=>{if(!n.m){escolha.focus();return alerta('Escolha a matéria primeiro.')}sair();salvar();mat=n.m;status='';ir('🐾 Medicina Veterinária')});salvarNa.className='p';
+  const abasBox=el('div',{className:'nt-abas'},...abas);
+  const sec=el('section',{className:'c full nt'},
+    barra(b('‹ Voltar',()=>{sair();mudar()}),Object.assign(cheia,{className:'nt-fim'})),
+    titulo,barra(escolha,salvarNa),estado,abasBox,
+    barra(bGrav,bPdf,pdf),sons,texto,desenho,
+    el('details',{},el('summary',{textContent:'Exportar ou excluir anotação'}),barra(b('📤 Exportar PDF',e=>exportarNota(n,e.target)),
+      b('Excluir anotação',async()=>{if(!confirm('Excluir esta anotação?'))return;grav?.stop();clearTimeout(tNota);S.notas=S.notas.filter(x=>x.id!==n.id);S.mats=(S.mats||[]).filter(m=>m.nota!==n.id);notaAberta=null;mudar();const l=await lojaNotas('readwrite');[...(n.pags||[n.id]),n.id+':audio'].forEach(k=>l.delete(k))}))));
   sec.dataset.id=n.id;
   return sec;
 }
@@ -135,12 +175,12 @@ function quadro(n,chave,num){
     ativo=atual=null;pinta();guarda()};
 
   const b=(txt,fn)=>el('button',{type:'button',textContent:txt,onclick:fn});
-  const barra=(...f)=>el('div',{className:'row',style:'flex-wrap:wrap;margin:4px 0'},...f);
+  const barra=(...f)=>el('div',{className:'nt-l'},...f);
   const lista=(rotulo,ops,fn)=>el('select',{ariaLabel:rotulo,style:'width:auto',onchange:e=>fn(e.target.value)},...ops.map(([v,t])=>el('option',{value:v,textContent:t})));
-  const fers=[['caneta','🖊️ Caneta'],['marca','🖍️ Marca-texto'],['apaga','🧽 Borracha'],['apagaTraco','Apagar traço'],['laco','➰ Laço'],['texto','🔤 Texto'],['fita','🩹 Fita de estudo'],['reta','╱ Reta'],['retangulo','▭ Retângulo'],['elipse','◯ Elipse']].map(([f,t])=>{const x=b(t,()=>{fer=f;sel=[];pinta();fers.forEach(y=>y.className=y===x?'p':'')});return x});
+  const fers=[['caneta','🖊️ Caneta'],['marca','🖍️ Marca-texto'],['apaga','🧽 Borracha'],['apagaTraco','✂️ Apagar traço'],['laco','➰ Laço'],['texto','🔤 Texto'],['fita','🩹 Fita de estudo'],['reta','╱ Reta'],['retangulo','▭ Retângulo'],['elipse','◯ Elipse']].map(([f,t])=>{const x=b('',()=>{fer=f;sel=[];pinta();fers.forEach(y=>y.className=y===x?'p':'')}),i=t.indexOf(' ');x.append(el('span',{textContent:t.slice(0,i)}),el('small',{textContent:t.slice(i+1)}));return x});
   fers[0].className='p';
-  const cores=el('input',{type:'color',value:cor,ariaLabel:'Outra cor',style:'width:52px;height:44px',oninput:e=>cor=e.target.value});
-  const bolas=['#1c1c28','#1d4ed8','#c62828','#15803d','#f59e0b','#ffe600'].map(c=>el('button',{type:'button',ariaLabel:'Cor '+c,style:`background:${c};width:44px`,onclick:()=>{cor=c;cores.value=c}}));
+  const cores=el('input',{type:'color',value:cor,ariaLabel:'Outra cor',style:'width:38px;height:34px;padding:2px',oninput:e=>cor=e.target.value});
+  const bolas=['#1c1c28','#1d4ed8','#c62828','#15803d','#f59e0b','#ffe600'].map(c=>el('button',{type:'button',ariaLabel:'Cor '+c,className:'nt-cor',style:`background:${c}`,onclick:()=>{cor=c;cores.value=c}}));
   const sp=lista('Papel',[['pautado','Pautado'],['quadriculado','Quadriculado'],['pontilhado','Pontilhado'],['liso','Liso']],v=>{if(!pronto)return;papel=v;fundo();guarda()});
   const arq=el('input',{type:'file',accept:'image/*',hidden:true,onchange:async()=>{const f=arq.files[0];if(!f||!pronto)return;
     try{const m=await createImageBitmap(f),k=Math.min(1,1000/m.width,1200/m.height),W=m.width*k,H=m.height*k,c=el('canvas',{width:W,height:H});c.getContext('2d').drawImage(m,0,0,W,H);
@@ -150,12 +190,14 @@ function quadro(n,chave,num){
   function foto(){const c=el('canvas',{width:cv.width,height:cv.height}),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);desenhaPapel(x,c.width,c.height);const s=sel;sel=[];pinta();x.drawImage(cv,0,0);sel=s;pinta();return c}
   const raiz=el('div',{},
     el('div',{style:'position:sticky;top:0;z-index:2;background:var(--card)'},
-      barra(...fers),
-      barra(...bolas,cores,lista('Espessura',[[3,'Média'],[1.5,'Fina'],[6,'Grossa']],v=>esp=+v),b('↶',()=>volta(antes,depois)),b('↷',()=>volta(depois,antes)))),
+      el('div',{className:'nt-fers'},...fers),
+      barra(...bolas,cores),
+      barra(lista('Espessura',[[3,'Média'],[1.5,'Fina'],[6,'Grossa']],v=>esp=+v),b('↶',()=>volta(antes,depois)),b('↷',()=>volta(depois,antes)))),
+    el('details',{},el('summary',{textContent:'Papel, zoom e seleção'}),
     barra(sp,lista('Zoom',[[1,'100%'],[1.5,'150%'],[2,'200%']],v=>cv.style.width=v*100+'%'),b('🖼️ Imagem',()=>arq.click()),arq,dedo,
       b('Duplicar seleção',()=>{if(!sel.length)return;const c=sel.map(t=>({...t,p:t.p.map((v,i)=>t.src||i%3<2?v+30:v)}));muda([...tracos,...c]);sel=c;pinta();guarda()}),
       b('Apagar seleção',()=>{if(!sel.length)return;muda(tracos.filter(t=>!sel.includes(t)));sel=[];pinta();guarda()}),
-      b('Baixar imagem',()=>el('a',{href:foto().toDataURL(),download:(n.t||'anotacao')+'-pagina-'+num+'.png'}).click())),
+      b('Baixar imagem',()=>el('a',{href:foto().toDataURL(),download:(n.t||'anotacao')+'-pagina-'+num+'.png'}).click()))),
     rolo);
   raiz.foto=async()=>{await carregado;if(!pronto)throw 0;await Promise.all(tracos.filter(t=>t.src).map(t=>imagem(t.src).decode()));pinta();return foto()};
   return raiz;
