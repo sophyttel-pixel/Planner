@@ -248,7 +248,7 @@ function ckComCahier(semana,m,p,antes){
 }
 function licaoTela(){
   if(ckLic&&ckLic[0]==='cah'){F().aula=ckLic[1];return [bt('← Voltar ao checklist',()=>{frAba='Hoje';render();scrollTo(0,0)},'p full'),leitorCard(cah(ckLic[1]))]}
-  const d=ckLic&&(ckLic[0]==='teo'?ckUnidade(ckLic[1],ckLic[2]):ckLicoes(ckLic[0])[ckLic[1]]),volta=bt('← Voltar ao checklist',()=>{frAba='Hoje';render();scrollTo(0,0)},'p full');
+  const d=ckLic&&(ckLic[0]==='b2u'?a2Livro(B2L,'b2l','B2')[ckLic[1]+1]:ckLic[0]==='b1u'?a2Livro(B1L,'b1l','B1')[ckLic[1]+1]:ckLic[0]==='a2u'?a2Livro()[ckLic[1]+1]:ckLic[0]==='teo'?ckUnidade(ckLic[1],ckLic[2]):ckLicoes(ckLic[0])[ckLic[1]]),volta=bt('← Voltar ao checklist',()=>{frAba='Hoje';render();scrollTo(0,0)},'p full');
   if(!d)return [volta];
   d.open=true;return [volta,d,bt('← Voltar ao checklist',()=>{frAba='Hoje';render();scrollTo(0,0)},'full')];
 }
@@ -269,6 +269,36 @@ function ckComLicoes(semana,m,p,f,chave){
   if(m)semana[5].ts=semana[5].ts.map(x=>x.t==='Fazer a prova do módulo'?{...x,s:undefined,t:'Refazer os exercícios da semana',txt:'Sem olhar as respostas anteriores.'}:x);
 }
 
+/* unidades do A2 completo: 1–6 no A2.1 e 7–12 no A2.2, na quarta e na sexta */
+function ckComA2(semana,m,p,antes){
+  if(m!==1&&m!==2)return;
+  const titulos=A2L.slice(1).split('\n@').map(b=>b.split('|')[0]);
+  const vez=titulos.map((t,i)=>({t,i})).slice(0,m===1?6:12).filter(x=>!antes.has('a2u-'+x.i)).slice(0,2);
+  vez.forEach((x,k)=>{
+    const ts=semana[k?4:2].ts;let min=0;
+    [...ts].sort((a,b)=>b.min-a.min).forEach(t=>{const tira=Math.max(0,Math.min(30-min,t.min-5));t.min-=tira;min+=tira});
+    ts.push({id:'a2u-'+x.i,lic:['a2u',x.i],min,t:'A2 completo: unidade '+x.t,txt:'Regra, diálogo, exercícios, páginas do Cahier e produção.'});
+  });
+}
+/* B1 completo: 4 unidades por módulo, cada uma em 2 semanas (quarta) */
+function ckComB1(semana,m,p,antes){
+  if(m<3||m>5)return;
+  const titulos=B1L.slice(1).split('\n@').map(b=>b.split('|')[0]);
+  const x=titulos.slice(0,(m-2)*4).flatMap((t,i)=>['a','b'].map(k=>({t,i,k}))).find(x=>!antes.has('b1u-'+x.i+x.k));
+  if(!x)return;
+  const ts=semana[2].ts;let min=0;
+  [...ts].sort((a,b)=>b.min-a.min).forEach(t=>{const tira=Math.max(0,Math.min(45-min,t.min-5));t.min-=tira;min+=tira});
+  ts.push({id:'b1u-'+x.i+x.k,lic:['b1u',x.i],min,t:`B1 completo: unidade ${x.t} (parte ${x.k==='a'?1:2})`,txt:x.k==='a'?'Regra, vocabulário, diálogo e exercícios.':'Faça as páginas do Cahier no fim da unidade e escreva a produção.'});
+}
+function ckComB2(semana,m,p,antes){
+  if(m<6||m>8)return;
+  const titulos=B2L.slice(1).split('\n@').map(b=>b.split('|')[0]);
+  const x=titulos.slice(0,(m-5)*4).flatMap((t,i)=>['a','b'].map(k=>({t,i,k}))).find(x=>!antes.has('b2u-'+x.i+x.k));
+  if(!x)return;
+  const ts=semana[2].ts;let min=0;
+  [...ts].sort((a,b)=>b.min-a.min).forEach(t=>{const tira=Math.max(0,Math.min(45-min,t.min-5));t.min-=tira;min+=tira});
+  ts.push({id:'b2u-'+x.i+x.k,lic:['b2u',x.i],min,t:`B2 do livro: unidade ${x.t} (parte ${x.k==='a'?1:2})`,txt:x.k==='a'?'Regra, vocabulário, diálogo e exercícios.':'Faça as páginas do Cahier no fim da unidade e escreva a produção.'});
+}
 function hojeTela(){
   const p=PF(),f=F();f.check||={};
   const ini=ckSegunda(),chave=ini.toLocaleDateString('sv'),ok=f.check[chave]||={};
@@ -282,6 +312,9 @@ function hojeTela(){
   ckComLicoes(semana,m,p,f,chave);
   ckComTeoria(semana,m,p,new Set(Object.entries(f.check).filter(([k])=>k<chave).flatMap(([,v])=>Object.keys(v))));
   ckComCahier(semana,m,p,new Set(Object.entries(f.check).filter(([k])=>k<chave).flatMap(([,v])=>Object.keys(v))));
+  ckComA2(semana,m,p,new Set(Object.entries(f.check).filter(([k])=>k<chave).flatMap(([,v])=>Object.keys(v))));
+  ckComB1(semana,m,p,new Set(Object.entries(f.check).filter(([k])=>k<chave).flatMap(([,v])=>Object.keys(v))));
+  ckComB2(semana,m,p,new Set(Object.entries(f.check).filter(([k])=>k<chave).flatMap(([,v])=>Object.keys(v))));
   const soma=ts=>ts.reduce((s,x)=>s+(ok[x.id]?x.min:0),0);
   const feito=semana.reduce((s,d)=>s+soma(d.ts),0),meta=p.h*60;
   const hojeN=(new Date().getDay()+6)%7,comecou=new Date()>=new Date(2027,0,4);
@@ -1802,6 +1835,353 @@ Grafia (verbo / adjetivo): fatiguant/fatigant, convainquant/convaincant, différ
 • Com locução em de (près de, au sein de): duquel, de laquelle, desquels, desquelles.
 Ex.: Les tableaux auxquels je pense. La chaise sur laquelle elle est assise.`;
 /* Curso completo dentro do app (A2, B1, B2) */
+/* A2 completo: segue o sumário do Édito A2; textos e exercícios originais */
+const A2L=String.raw`@1 Nouvelles vies|13|Dizer intenções, gostos, convidar
+Intenção: je vais + infinitivo; j’ai l’intention de / j’ai envie de + infinitivo.
+Passé composé: avoir ou être (no presente) + particípio. Particípios: -er → é, -ir → i; irregulares: eu, pris, fait, vu, été.
+Negação: ne … rien (nada), personne (ninguém), jamais (nunca), plus (não mais). No passé composé: je n’ai rien vu, mas je n’ai vu personne.
+Tempo: il y a 2 ans (há 2 anos), pendant 3 mois (durante), depuis 2025 (desde, e continua).
+Vocabulário: un emploi, une formation, un stage, une sortie.
+– Ça te dit d’aller au musée ? – Avec plaisir ! / Désolée, je ne peux pas.
+#J’habite ici ___ 2024 (desde).=depuis;Je n’ai ___ mangé (nada).=rien;Elle a ___ (prendre) le bus.=pris
+#Escreva 4 frases sobre seu percurso usando il y a, pendant e depuis.
+@2 Je me souviens|27|Falar de gostos e lembranças
+Imparfait: radical do “nous” no presente + ais, ais, ait, ions, iez, aient. Ex.: nous avons → j’avais. Exceção: être → j’étais. Serve para descrição e hábito no passado.
+y = lugar (J’y allais). en = “de + coisa” ou quantidade (J’en garde un bon souvenir).
+Adjetivo vem em geral depois do nome (une plage calme); petit, grand, beau, bon, vieux, jeune vêm antes.
+Vocabulário: un souvenir, la mer, la campagne, la montagne, il fait chaud, il pleut.
+– Tu te souviens de tes vacances ? – Oui ! On allait à la mer et j’adorais ça.
+#Quand j’___ (être) petite, je jouais dehors.=étais;La plage ? J’___ vais souvent.=y;Nous ___ (avoir) un chien.=avions
+#Descreva em 5 frases uma lembrança de infância.
+@3 Comme à la maison|41|Alugar, lamentar, consolar
+qui = sujeito (la femme qui parle); que = objeto (le lit que j’achète); où = lugar (la ville où je vis).
+Comparação: plus / moins / aussi + adjetivo ou advérbio + que; plus de / moins de / autant de + nome; verbo + plus / moins / autant que.
+Condição: si + presente, presente ou futuro (Si c’est cher, je cherche ailleurs).
+Vocabulário: un loyer (aluguel), les charges, un studio, une colocation, un canapé, un quartier.
+– L’appartement est déjà loué. – Quel dommage ! – Ne t’inquiète pas, tu vas trouver.
+#C’est le quartier ___ je vis.=où;Le studio ___ je visite est petit.=que;J’ai ___ de place que toi (mesma quantidade).=autant
+#Escreva um anúncio de um quarto para dividir, com 2 comparações.
+@4 Tous pareils, tous différents|53|Descrever físico e caráter, elogiar
+Descrição: Elle est grande ; il a les yeux verts (use o artigo les).
+Equivalência: le même, la même, les mêmes (que).
+chaque + singular; tout, toute, tous, toutes + artigo (tous les jours).
+Possessivos pronominais: le mien, la mienne, les miens, les miennes; le tien; le sien; le nôtre; le vôtre; le leur.
+Vocabulário: les cheveux, le visage, gentil, timide, généreux, têtu (teimoso).
+– Cette veste te va très bien ! – Merci, c’est gentil.
+#___ étudiant a un badge (cada).=chaque;C’est ton livre ? Oui, c’est ___ (o meu).=le mien;Je révise ___ les jours.=tous
+#Descreva um amigo: 3 traços físicos e 3 de caráter.
+@5 En route vers le futur|69|Imaginar o futuro, explicar objetos
+Futur simple: infinitivo (sem o -e em -re) + ai, as, a, ons, ez, ont. Irregulares: être ser-, avoir aur-, aller ir-, faire fer-, pouvoir pourr-, venir viendr-.
+Si + presente, futuro: Si j’étudie, je réussirai. Nunca use futuro logo depois de si.
+on = alguém, as pessoas ou nós (verbo na 3ª do singular).
+Utilidade: ça sert à / c’est pour + infinitivo. Esperança: j’espère que + futuro. Surpresa: Ça alors ! C’est incroyable !
+Vocabulário: un appareil, un écran, un portable, télécharger, allumer, éteindre.
+– À quoi ça sert ? – Ça sert à mesurer la température.
+#Demain, il ___ (faire) beau.=fera;Si tu viens, on ___ (voir) un film.=verra;Nous ___ (être) vétérinaires.=serons
+#Imagine sua vida em 10 anos em 5 frases.
+@6 En cuisine|83|Dar instruções, pedir no restaurante
+en com quantidade: Des œufs ? J’en prends trois.
+Obrigação: il faut + infinitivo; tu dois. Proibição: il ne faut pas; il est interdit de.
+Restrição: ne … que = só (Je ne mange que des légumes).
+Instruções: imperativo (Coupez, ajoutez, mélangez). Alerta: Attention, c’est chaud !
+Vocabulário: la viande, le poisson, les herbes, une cuillère, saignant, à point, bien cuit.
+– Vous avez choisi ? – Je vais prendre le poisson. – C’était délicieux / trop salé.
+#Des pommes ? J’___ veux deux.=en;Je ne bois ___ de l’eau (só).=que;Il ___ laver les mains.=faut
+#Escreva uma receita simples com 4 verbos no imperativo.
+@7 À votre santé|97|Falar de saúde e opinar
+COD (sem preposição): me, te, le, la, nous, vous, les. COI (à + pessoa): me, te, lui, nous, vous, leur. Vêm antes do verbo: Je le soigne ; je lui parle.
+Superlativo: le / la / les plus (ou moins) + adjetivo + de; bon → le meilleur.
+Interrogativos: lequel, laquelle, lesquels, lesquelles (qual deles).
+Opinião: je pense que, à mon avis.
+Vocabulário: la douleur, la fièvre, le sommeil, se soigner, les urgences, se sentir bien.
+– Qu’est-ce qui ne va pas ? – J’ai mal au dos et je dors mal.
+#Le chien est malade, je ___ examine (o).=l’;Je téléphone à Marie : je ___ téléphone.=lui;C’est ___ meilleure clinique.=la
+#Faça um diálogo entre veterinária e tutor, com 3 sintomas.
+@8 Dans les médias|111|Preferências, crítica, consequência
+Consequência: donc, alors, c’est pourquoi, si bien que.
+Subjonctif: radical de “ils” no presente + e, es, e, ions, iez, ent (nous e vous como no imparfait). Depois de il faut que, il est important que.
+Irregulares: être (sois, soit, soyons), avoir (aie, ait, ayons), aller (aille), faire (fasse).
+Com dois pronomes: me/te/nous/vous antes de le/la/les; le/la/les antes de lui/leur (Je le lui envoie).
+Vocabulário: l’actualité, un journal, une émission, un réseau social, une rubrique.
+– Ce podcast m’intéresse beaucoup, je le trouve clair. – Moi, je préfère la radio.
+#Il faut que tu ___ (être) informée.=sois;Il faut que nous ___ (lire) la notice.=lisions;L’article ? Je ___ lui envoie.=le
+#Escreva uma crítica positiva ou negativa de um podcast.
+@9 Consommer responsable|125|Desejos, conselhos, pedir serviços
+Conditionnel présent: radical do futuro + ais, ais, ait, ions, iez, aient.
+Desejo: je voudrais, j’aimerais. Conselho: tu devrais. Pedido: pourriez-vous… ?
+Gérondif: en + radical de “nous” + ant (en réparant). Irregulares: étant, ayant, sachant. Indica modo ou simultaneidade.
+Vocabulário: réparer, recycler, échanger, un outil, le bois, le tissu, d’occasion.
+– Pourriez-vous m’aider à réparer mon vélo ? – Bien sûr.
+#Tu ___ (devoir) recycler.=devrais;On économise en ___ (réparer).=réparant;J’___ (aimer) un vélo d’occasion.=aimerais
+#Dê 3 conselhos para consumir menos.
+@10 Envies d’ailleurs|139|Viajar, narrar, reclamar
+Passé composé = ação pontual; imparfait = cenário (Il pleuvait quand je suis arrivée).
+Acordo: com être, concorda com o sujeito (elle est partie); com avoir, só se o COD vier antes (les photos que j’ai prises).
+Demonstrativos: celui, celle, ceux, celles (+ -ci, -là, de, qui).
+Irritação: j’en ai marre ! Resposta: calme-toi, ce n’est pas grave.
+Vocabulário: un séjour, un vol, l’hébergement, une visite guidée.
+– À quelle heure part le vol ? – Il est retardé. – Encore !
+#Elle est ___ (aller) à Montréal.=allée;Je dormais quand tu ___ (appeler, passé composé).=as appelé;Quelle valise ? ___ de Paul (a de Paul).=celle
+#Escreva um post de viagem de 60 a 80 palavras.
+@11 De jolis parcours|153|Agradecer, e-mail formal, carreira
+Discurso relatado no presente: Il dit que… ; Elle demande si… ; Il demande ce que… ; Il me dit de + infinitivo.
+y também substitui à + coisa: Je pense à mon stage → J’y pense.
+Evidência: bien sûr, évidemment.
+E-mail: Madame, Monsieur, … Je vous remercie. Cordialement.
+Vocabulário: un diplôme, un examen, un CV, un entretien, un poste, un secteur.
+– Quels sont vos projets ? – J’aimerais travailler dans une clinique.
+#Elle demande ___ je suis libre (se).=si;Tu penses à l’examen ? J’___ pense.=y;Il dit ___ venir (de).=de
+#Escreva um e-mail pedindo estágio numa clínica veterinária.
+@12 Soif de nature|167|Inquietação, capacidade, protestar
+Objetivo: pour, afin de + infinitivo; pour que + subjonctif (negação: pour ne pas).
+Voz passiva: être (no tempo desejado) + particípio concordado + par (La chienne est soignée par Léa).
+Capacidade: je sais (habilidade aprendida); je peux (possibilidade); être capable de.
+Inquietação: je m’inquiète pour… Aprovação: je suis d’accord. Protesto: c’est inacceptable !
+Vocabulário: la forêt, un espace protégé, la pollution, un animal de compagnie, sauvage.
+– Les abeilles disparaissent. – Il faut agir pour les protéger !
+#Les animaux sont ___ (protéger) par la loi.=protégés;Je ___ nager (aprendi).=sais;Je trie pour ___ polluer (não).=ne pas
+#Escreva um pequeno protesto em favor de um animal.`;
+/* B1 completo: segue o sumário do Édito B1; textos e exercícios originais */
+const B1L=String.raw`@1 Les uns et les autres|11|Descrever pessoas, contar o passado, falar de amizade
+Passé composé: fato pontual ou com duração fechada. Imparfait: descrição, hábito, cenário. Je lisais quand elle est arrivée.
+Plus-que-parfait: ação anterior a outra no passado = avoir/être no imparfait + particípio. J’avais déjà mangé quand il a appelé.
+Tempo: depuis (desde), il y a (há), pendant (durante), au bout de (ao fim de), dès (desde que, a partir de).
+Vocabulário: les proches, le beau-père (sogro), s’entendre avec, se fâcher, faire confiance à.
+– Comment vous êtes-vous rencontrées ? – On partageait un cours. Je n’avais jamais vu quelqu’un d’aussi drôle !
+#Quand je suis arrivée, il ___ déjà ___ (partir): escreva as duas palavras.=était parti;Enfant, je ___ (jouer) dehors tous les jours.=jouais;Nous sommes amies ___ 2020.=depuis
+#Conte um encontro marcante em 100 palavras usando os três tempos.
+@2 Vivre ensemble sur la Terre|25|Perguntar em 3 registros, expressar obrigação e sentimentos
+Perguntas: Tu viens ? (familiar) · Est-ce que tu viens ? (padrão) · Viens-tu ? (formal).
+Obrigação: il faut / il est nécessaire de + infinitivo; il faut que + subjonctif; devoir + infinitivo.
+Sentimentos: je suis content(e) que, j’ai peur que, je regrette que + subjonctif (mesmo sujeito: de + infinitivo).
+Vocabulário: la citoyenneté, le respect, l’entraide, un voisin, la politesse.
+– Je regrette que les gens ne se parlent plus. – Il faut que chacun fasse un effort.
+#Formal: Vous aimez la ville ? → ___ la ville ?=aimez-vous;Il faut que tu ___ (faire) attention.=fasses;Je suis contente que vous ___ (être) là.=soyez
+#Escreva 5 regras de convivência com estruturas diferentes.
+@3 Cultivons les arts|41|Convencer, imaginar, explicar causa e consequência
+Conditionnel présent: radical do futuro + terminações do imparfait. J’irais au festival.
+Hipótese: si + imparfait, conditionnel: Si j’avais le temps, je peindrais.
+Restrição: ne … que, seulement.
+Causa: parce que, car, comme (no início), grâce à (positiva), à cause de (negativa). Consequência: donc, c’est pourquoi, si bien que.
+Vocabulário: un spectacle, une exposition, une œuvre, un chef-d’œuvre, la scène.
+– Ça te dirait d’aller au festival ? – J’irais bien, mais je n’ai que dix euros.
+#Si j’avais de l’argent, je ___ (voyager).=voyagerais;___ à toi, j’ai découvert ce groupe.=grâce;Il n’y a ___ deux places (só).=que
+#Convença um amigo a ir a uma exposição (80 a 100 palavras).
+@4 La francophonie dans l’assiette|55|Quantidades, vontade, negação
+Indefinidos: quelques, plusieurs (vários), certains, la plupart des (a maioria), aucun … ne (nenhum).
+Vontade: je veux que, je souhaite que + subjonctif. Mesmo sujeito: je veux + infinitivo.
+Negação: ne … ni … ni (nem … nem); ne … pas encore (ainda não); ne … aucun. Antes de infinitivo: ne pas fumer.
+Vocabulário: un plat, une recette, une épice, savoureux, les produits locaux.
+– Je voudrais que tu goûtes ce plat. – Je n’ai encore jamais mangé sénégalais !
+#Je ne bois ni café ___ thé.=ni;Je souhaite que tu ___ (venir).=viennes;La ___ des étudiants cuisinent (maioria).=plupart
+#Apresente um prato da sua região e o que você deseja que o visitante prove.
+@5 Mondes urbains|71|Voz passiva, descrever cidades
+Passiva: être no tempo desejado + particípio concordado (+ par). La place a été rénovée par la mairie.
+Adjetivo: a posição muda o sentido: un ancien hôpital (antigo, que já não é) × un hôpital ancien (velho); ma propre chambre (minha própria) × une chambre propre (limpa).
+Nominalização: beau → la beauté; tranquille → la tranquillité; riche → la richesse; calme → le calme.
+Vocabulário: un quartier, la banlieue, la circulation, une piste cyclable, un espace vert.
+– Le quartier a beaucoup changé. – Oui, la rue a été rendue aux piétons.
+#Le parc ___ créé en 2020 (passiva, passé composé: duas palavras).=a été;Nominalize: tranquille → la ___=tranquillité;Les rues sont ___ (nettoyer) chaque jour.=nettoyées
+#Compare dois bairros e proponha uma melhoria.
+@6 En route !|85|Narrar viagens, situar no tempo e no espaço
+Narrativa: imparfait (cenário), passé composé (acontecimentos), plus-que-parfait (o que veio antes).
+Tempo: la veille (véspera), le lendemain (dia seguinte), ce jour-là, la semaine suivante.
+Lugar: en/au/aux + país; dans + local preciso; ailleurs (em outro lugar), là-bas, au bord de.
+H aspiré bloqueia elisão: le héros, la honte (mas l’hôtel).
+Vocabulário: un séjour, un itinéraire, réserver, le tourisme durable.
+– Comment s’est passé le voyage ? – La veille, on avait raté le train !
+#Nous sommes parties le 5. La ___, le 4, j’avais fait ma valise.=veille;Je vais ___ Portugal.=au;Elle avait ___ (réserver) avant de partir.=réservé
+#Escreva um artigo de viagem de 120 palavras.
+@7 Apprendre, encore et toujours|101|Relativos, objetivo, gérondif
+qui (sujeito), que (objeto), où (lugar ou tempo), dont (substitui de + algo): le livre dont j’ai besoin.
+Objetivo: pour / afin de + infinitivo; pour que / afin que + subjonctif.
+Gérondif: en + participe présent: modo, simultaneidade, condição. En révisant, tu réussiras.
+Vocabulário: une formation, un diplôme, un stage, la reconversion, réussir un examen.
+– Pourquoi ce master ? – Pour me spécialiser dans un domaine dont je rêve.
+#La clinique ___ je t’ai parlé est ouverte.=dont;Je t’explique pour que tu ___ (comprendre).=comprennes;J’apprends en ___ (faire) des fiches.=faisant
+#Escreva uma carta de motivação curta para um estágio veterinário.
+@8 Mieux consommer !|115|Opinar, usar y e en, opor e conceder
+Opinião: je pense que + indicativo; je ne pense pas que + subjonctif.
+y substitui à + coisa ou lugar; en substitui de + coisa ou quantidade. J’y pense. J’en ai besoin.
+Oposição: mais, par contre, alors que. Concessão: pourtant, cependant, même si + indicativo, bien que + subjonctif.
+Vocabulário: l’artisanat, le gaspillage, le pouvoir d’achat, d’occasion, jetable.
+– L’artisanat est cher. – Pourtant, il dure plus longtemps, même s’il coûte plus.
+#Bien que ce ___ (être) cher, j’achète local.=soit;Tu as besoin d’un sac ? Oui, j’___ ai besoin.=en;Je ne pense pas qu’il ___ (avoir) raison.=ait
+#Defenda sua opinião sobre comprar de segunda mão, com uma concessão.
+@9 Mieux-être au travail|131|Hipóteses, advérbios, ordem dos fatos
+Hipóteses: si + presente → futuro; si + imparfait → conditionnel; au cas où + conditionnel.
+Advérbios: feminino + -ment (lente → lentement); -ant → -amment; -ent → -emment.
+Antes: avant de + infinitivo. Durante: pendant que, en + participe présent. Depois: après avoir/être + particípio.
+Vocabulário: un entretien d’embauche, un collègue, le télétravail, la surcharge, démissionner.
+– Et si on vous proposait le poste ? – J’accepterais immédiatement.
+#Après ___ fini, je suis rentrée.=avoir;prudent → advérbio=prudemment;Si tu postules, tu ___ (avoir) une chance (futur).=auras
+#Responda por escrito: por que deveriam contratar você?
+@10 Du neuf dans les loisirs|145|Discurso relatado, relativos compostos, informação incerta
+Discurso relatado no presente: il dit que, il demande si, ce que, il me dit de + infinitivo.
+Relativos compostos: preposição + lequel, laquelle, lesquels, lesquelles; com à → auquel, à laquelle; com de → duquel.
+Informação não confirmada: conditionnel. Le club fermerait en juin (dizem que vai fechar).
+Vocabulário: un jeu de société, un loisir, un entraînement, numérique, se détendre.
+– Il paraît qu’un nouveau club ouvrirait ici. – Le sport auquel je pense, c’est l’escalade.
+#Le jeu avec ___ je joue est ancien.=lequel;Le sport ___ je m’intéresse (à + lequel).=auquel;Il me demande ___ je veux (o que).=ce que
+#Redija uma notícia não confirmada em 60 palavras.
+@11 (Se) mettre en scène|161|Comparar, relatar no passado
+Comparativo: de plus en plus (cada vez mais), de moins en moins; plus … plus (quanto mais … mais); bon → meilleur, bien → mieux, mauvais → pire.
+Discurso relatado no passado: presente → imparfait; passé composé → plus-que-parfait; futur → conditionnel. Il a dit qu’il viendrait.
+Tempo: hier → la veille; demain → le lendemain.
+Vocabulário: la scène, s’épanouir, la confiance en soi, s’engager, un réseau social.
+– Elle a dit qu’elle avait le trac. – Plus on répète, mieux on joue.
+#Il a dit : “Je viendrai.” → Il a dit qu’il ___.=viendrait;Plus je lis, ___ j’écris (melhor).=mieux;“J’ai fini.” → Elle a dit qu’elle ___ fini.=avait
+#Relate uma conversa de ontem usando 4 verbos no discurso indireto.
+@12 Être citoyen(ne)|175|Falar do futuro, dois pronomes, cidadania
+Futuro: aller + infinitivo (próximo), futur simple, futur antérieur (avoir/être no futuro + particípio: quand j’aurai voté).
+Dois pronomes: me/te/se/nous/vous → le/la/les → lui/leur → y → en. Je te le donne. Je le lui explique.
+Tempo: dans (daqui a), à partir de (a partir de), jusqu’à (até), d’ici (até lá).
+Vocabulário: voter, une élection, un bénévole, l’inclusion, les droits.
+– Tu seras bénévole ? – Quand j’aurai passé mes examens, je m’y mettrai.
+#Quand tu ___ (finir, futur antérieur: duas palavras), appelle-moi.=auras fini;Le dossier ? Je ___ envoie (o + a ele: duas palavras).=le lui;Les élections sont ___ deux mois (daqui a).=dans
+#Escreva um slogan e um parágrafo sobre uma sociedade inclusiva.`;
+/* B2: segue o sumário do Édito B2; textos e exercícios originais */
+const B2L=String.raw`@1 Se mettre au vert|11|Opinar, concordar, discordar e argumentar
+Opinião: il me semble que, selon moi + indicativo; je ne crois pas que + subjonctif.
+Acordo: je partage cet avis, tout à fait. Desacordo: je ne suis pas d’accord, au contraire.
+Argumentar: d’abord, de plus, en effet, cependant, par conséquent, en somme.
+Vocabulário: les déchets, le tri, le compost, la biodiversité, les écogestes.
+– Le recyclage suffit. – Je ne crois pas que ce soit suffisant : il faut d’abord réduire.
+#Je ne crois pas que ce ___ (être) utile.=soit;___ conséquent, il faut agir.=par;Il me semble que tu ___ (avoir) raison.=as
+#Argumente em 150 palavras: as ações individuais bastam?
+@2 Être ou avoir ?|25|Pronomes duplos, indicativo × subjuntivo, consumo
+Ordem: me/te/nous/vous → le/la/les → lui/leur → y → en. No imperativo afirmativo: Donne-le-moi.
+Indicativo para certeza (je suis sûre que); subjuntivo para dúvida, emoção e vontade (je doute que).
+Verbos com preposição: penser à, rêver de, renoncer à, profiter de.
+Vocabulário: la surconsommation, une marque, un influenceur, solidaire, durable.
+– Tu as parlé de cette marque à tes amies ? – Oui, je leur en ai parlé.
+#Des conseils à Léa ? Je ___ donne (a ela + disso: duas palavras).=lui en;Je doute qu’il ___ (pouvoir) résister.=puisse;Elle renonce ___ acheter neuf.=à
+#Escreva 150 palavras sobre a influência das redes no consumo.
+@3 Chercher sa voie|41|Objetivo, hipótese, estudo e trabalho
+Objetivo: pour que, afin que, de sorte que + subjonctif; en vue de + nome.
+Hipótese: si + présent → futur; si + imparfait → conditionnel; si + plus-que-parfait → conditionnel passé.
+Condição: à condition que, à moins que + subjonctif.
+Vocabulário: une filière, l’orientation, le bénévolat, une embauche, les compétences.
+– Si j’avais su, j’aurais choisi une autre filière. – Il n’est pas trop tard.
+#Si j’avais étudié, j’___ réussi.=aurais;Je t’aide pour que tu ___ (finir).=finisses;Je viens à condition qu’il ___ (faire) beau.=fasse
+#Escreva uma candidatura a um voluntariado com animais.
+@4 Être connecté ou ne pas être|55|Causa, discurso relatado no passado
+Causa: puisque (causa conhecida), étant donné que, faute de (por falta de), à force de (de tanto).
+Concordância: présent → imparfait; passé composé → plus-que-parfait; futur → conditionnel.
+Verbos declarativos: affirmer, avouer, préciser, prétendre, reconnaître.
+Vocabulário: un écran, les données, la vie privée, se déconnecter, un réseau.
+– Il a avoué qu’il avait passé la nuit en ligne. – Pas étonnant, à force de faire défiler !
+#___ de temps, je n’ai pas répondu (por falta).=faute;Elle a dit qu’elle ___ (venir) le lendemain.=viendrait;Il a précisé qu’il ___ (avoir) déjà effacé ses données (imparfait do auxiliar).=avait
+#Relate um debate sobre o uso do celular com 5 verbos declarativos.
+@5 Histoire au passé et au présent|71|Tempos do passado, concessão, dados
+Passé composé, imparfait, plus-que-parfait; passé simple só se reconhece na escrita (il fut, ils eurent).
+Concessão: bien que, quoique + subjonctif; malgré, en dépit de + nome; avoir beau + infinitivo.
+Dados: la moitié, un tiers, augmenter de 10 %, passer de … à.
+Vocabulário: un siècle, une époque, le patrimoine, la mémoire, une guerre.
+– La cathédrale a brûlé. – Malgré les dégâts, on a décidé de la reconstruire.
+#Bien qu’il ___ (être) vieux, le pont tient.=soit;J’___ beau chercher, je ne trouve pas.=ai;___ la pluie, la visite a eu lieu.=malgré
+#Apresente um monumento e comente um dado numérico.
+@6 Lever l’ancre|85|Localizar, nuançar comparações, aventura
+Lugar: là où, d’où, par où, partout où, à travers, au-delà de.
+Nuance: bien plus, beaucoup moins, un peu plus; de loin le plus; autant … autant.
+Comparação: comme si + imparfait ou plus-que-parfait.
+Vocabulário: le large, une traversée, un sommet, la randonnée, dépaysant.
+– C’est de loin mon plus beau voyage. – Tu en parles comme si tu y étais encore !
+#Elle parle comme si elle ___ (être) marin.=était;C’est la ville ___ je viens (de onde).=d’où;C’est ___ loin le plus haut sommet.=de
+#Escreva um texto de folheto turístico (150 palavras).
+@7 Le sens de l’actu|101|Indefinidos, nominalização, crítica da mídia
+Indefinidos: chacun, aucun … ne, certains, d’autres, n’importe qui, quiconque.
+Nominalização: publier → la publication; baisser → la baisse; découvrir → la découverte; censurer → la censure.
+Crítica: l’article passe sous silence, il manque de sources, il est partial.
+Vocabulário: la une, un enjeu, la désinformation, vérifier, un dessin de presse.
+– N’importe qui peut publier. – Raison de plus pour vérifier chaque source.
+#Nominalize: découvrir → la ___=découverte;___ des journalistes n’a répondu (nenhum).=aucun;___ a son opinion (cada um).=chacun
+#Compare como duas fontes tratam a mesma notícia.
+@8 Prenez soin de vous !|115|Tempo, ênfase, saúde
+Temporais com indicativo: dès que, après que, une fois que. Com subjonctif: avant que, jusqu’à ce que, en attendant que.
+Ênfase: c’est … qui / que; ce qui / ce que …, c’est.
+Depois de dès que no futuro: futur antérieur (Dès que j’aurai fini).
+Vocabulário: un soin, un traitement, une greffe, l’apparence, guérir.
+– Ce qui m’inquiète, c’est sa fièvre. – Surveillons-le jusqu’à ce qu’elle baisse.
+#Reste ici jusqu’à ce que je ___ (revenir).=revienne;C’est Léa ___ soigne le chien.=qui;Ce ___ j’admire, c’est sa patience.=que
+#Explique a um tutor um tratamento, usando 3 marcadores de tempo.
+@9 La richesse en partage|131|Voz passiva, proporção, convivência
+Passiva: être + particípio (+ par ou de). Pronominal passivo: Ça se voit. Se faire + infinitivo: Il s’est fait mordre.
+Proporção: plus … plus; d’autant plus que; à mesure que; dans la mesure où.
+Quantidades: une dizaine, la plupart, la majorité, une poignée.
+Vocabulário: le vivre-ensemble, la diversité, l’accueil, une règle, partager.
+– La loi a été votée. – À mesure qu’on l’applique, les mentalités changent.
+#Il s’est ___ mordre par un chat.=fait;La règle a été ___ (adopter).=adoptée;J’y tiens d’autant ___ que c’est juste.=plus
+#Explique uma regra de um espaço compartilhado.
+@10 Parlez-vous français ?|145|Participe, gérondif, registros
+Participe présent (invariável): les étudiants parlant français. Gérondif: en parlant. Adjetivo verbal (concorda): des histoires passionnantes.
+Participe composé: ayant fini, étant partie (ação anterior).
+Registro familiar: un bouquin (livro), bosser (trabalhar), un truc (coisa).
+Vocabulário: une langue vivante, un emprunt, l’argot, l’éloquence, plurilingue.
+– Tu bosses ce soir ? – Oui, ayant raté mon exposé, je le refais.
+#___ fini son travail, il est parti.=ayant;Des cours ___ (passionner, adjetivo).=passionnants;Registro padrão de “bosser”=travailler
+#Argumente: a língua deve ser mais inclusiva?
+@11 Jusqu’où irons-nous ?|161|Futuro, maneira, tecnologia
+Futur simple (previsão), futur proche (iminência), futur antérieur (concluído antes de outro futuro). D’ici 2050, la ville aura changé.
+Maneira: en + gérondif; sans + infinitivo; sans que + subjonctif; de manière à; de façon que.
+Mudança: devenir, se transformer en, évoluer, se dégrader.
+Vocabulário: l’intelligence artificielle, une puce, un robot, une avancée, un combustible.
+– D’ici dix ans, tout aura changé. – Sans qu’on s’en rende compte.
+#D’ici 2040, nous ___ (avoir, futuro) trouvé une solution.=aurons;Il agit sans qu’on le ___ (savoir).=sache;L’eau se transforme ___ glace.=en
+#Imagine a medicina veterinária em 2050 (180 palavras).
+@12 La force des arts|175|Indicativo, subjuntivo ou infinitivo; relativos
+Mesmo sujeito → infinitivo (Je veux peindre). Sujeitos diferentes + vontade ou emoção → subjonctif.
+Espérer que + indicativo.
+Relativos: qui, que, dont, où, lequel, auquel, duquel; ce dont (aquilo de que).
+Vocabulário: une toile, une exposition, émouvant, bouleverser, éprouver.
+– Ce dont je me souviens, c’est la lumière. – J’espère que tu y retourneras.
+#J’espère que tu ___ (venir, futuro).=viendras;C’est ce ___ j’ai besoin.=dont;Je suis ravie que tu ___ (être) là.=sois
+#Escreva sua reação a uma obra de arte (150 palavras).`;
+/* Cahiers: páginas de cada unidade, lidas do PDF importado neste aparelho */
+const CAH_UNI={
+  A2:{k:'cahA2',ini:[3,15,27,39,51,63,75,87,99,111,123,135,147],gab:[155,155,156,158,159,160,161,161,162,163,164,165]},
+  B1:{k:'cahB1',ini:[3,15,27,39,51,63,75,87,99,111,123,135,147],gab:[156,156,158,159,160,161,162,163,164,165,166,167]},
+  B2:{k:'cahier',ini:[5,17,29,43,55,69,81,95,107,121,133,147,159],gab:[166,168,170,172,174,177,179,181,183,185,187,189]}
+};
+function cahUni(nome,i){
+  const c=CAH_UNI[nome],a=c.ini[i],b=c.ini[i+1]-1,gab=c.gab[i];
+  const tela=el('canvas',{style:'width:100%;height:auto;background:#fff;border-radius:8px',hidden:true}),aviso=el('p',{role:'status'});
+  let p=a,doc=null,vez=0;
+  async function ver(n){
+    const minha=++vez;
+    try{
+      if(!doc){const arq=db&&await req(lojaArq().get(c.k));
+        if(!arq){aviso.textContent='Primeiro importe o PDF do Cahier '+nome+' no botão abaixo.';return}
+        doc=await pdfjsLib.getDocument({data:await arq.arrayBuffer(),isEvalSupported:false}).promise}
+      const alvo=Math.min(doc.numPages,Math.max(1,n)),pg=await doc.getPage(alvo),v=pg.getViewport({scale:2});
+      if(minha!==vez)return;
+      p=alvo;tela.width=v.width;tela.height=v.height;tela.hidden=false;
+      await pg.render({canvasContext:tela.getContext('2d'),viewport:v}).promise;
+      aviso.textContent='Página '+p;
+    }catch(e){if(minha===vez)aviso.textContent='Não consegui abrir a página. Tente de novo ou reimporte o PDF.'}
+  }
+  const importar=el('input',{type:'file',accept:'.pdf,application/pdf',onchange:async e=>{const q=e.target.files[0];e.target.value='';if(!q)return;
+    try{await req(lojaArq('readwrite').put(q,c.k));doc=null;if(nome==='B2')CD=null;ver(a)}catch(x){aviso.textContent='Não consegui guardar o PDF neste aparelho.'}}});
+  return el('div',{},el('h2',{textContent:'Exercícios do Cahier '+nome}),
+    texto(`Faça as páginas ${a} a ${b} (exercícios e avaliação da unidade). Anote as respostas no caderno e só depois abra o gabarito.`),
+    el('div',{className:'row',style:'flex-wrap:wrap'},bt('📄 Exercícios',()=>ver(a),'p'),bt('‹ Anterior',()=>ver(p-1)),bt('Próxima ›',()=>ver(p+1)),bt('✅ Gabarito',()=>ver(gab))),
+    aviso,tela,el('label',{style:'display:block'},'Importar o PDF do Cahier '+nome+' (uma vez): ',importar));
+}
+function a2Livro(L_=A2L,key='a2l',nome='A2'){
+  const f=F();f[key]||={};
+  return [card(nome+': 12 unidades',texto('Roteiro: 1) leia a regra; 2) leia o diálogo em voz alta; 3) responda sem consultar; 4) escreva a produção e peça correção. Refaça a unidade se errar mais de 1 exercício.')),
+  ...L_.slice(1).split('\n@').map((b,i)=>{
+    const L=b.split('\n'),[t,pag,obj]=L[0].split('|'),corpo=L.slice(1,-2),qs=L.at(-2).slice(1).split(';').map(x=>x.split('=')),r=f[key][i]||=[];
+    const norm=s=>(s||'').trim().toLowerCase().replace(/'/g,'’');
+    const saida=el('p',{role:'status',style:'white-space:pre-wrap;font-weight:600'});
+    return dobra(key+i,'Unidade '+t,'Livro p. '+pag+'. Objetivo: '+obj,
+      ...corpo.map(texto),
+      el('h2',{textContent:'Exercícios'}),
+      ...qs.map(([q],n)=>el('label',{style:'display:block;margin:8px 0'},q,el('input',{value:r[n]||'',style:'display:block;width:100%',autocapitalize:'off',oninput:e=>{r[n]=e.target.value;salvar()}}))),
+      bt('Corrigir',()=>{saida.textContent=qs.map(([,a],n)=>(a.split('/').map(norm).includes(norm(r[n]))?'✅ ':'❌ ')+(n+1)+': '+a).join('\n')},'p'),saida,
+      texto('Produção: '+L.at(-1).slice(1)),cahUni(nome,i));
+  })];
+}
 const NIVEIS={A2:`@Como estudar e pronúncia
 #Plano da semana
 Cerca de 6 h: ler a teoria, fazer os exercícios sem olhar as respostas, estudar o livro e produzir (falar ou escrever). Revise erros antigos.
@@ -2028,6 +2408,8 @@ function frances(){
   if(frAba==='Meu plano')return [topo,...planoTela()];
   if(frAba==='Aula 1')return [topo,...aula1Tela()];
   if(frAba==='Curso')return [topo,...cursoTela()];
+  if(frAba==='A2 completo')return [topo,...a2Livro()];
+  if(frAba==='B1 completo')return [topo,...a2Livro(B1L,'b1l','B1')];
   if(frAba==='A2.1')return [topo,...a21Tela()];
   if(frAba==='A2.2')return [topo,...a22Tela()];
   if(frAba==='B1.1')return [topo,...b11Tela()];
