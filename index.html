@@ -81,39 +81,38 @@ details details{border-top:1px solid var(--rosa)}
 const CK_ROTINA=[
 ['Gramática nova',[
  ['Revisar a semana anterior','Releia suas frases e os erros anotados.',10],
+ ['Refazer os erros','Volte à regra de cada questão errada na semana anterior.',15,'e'],
  ['Estudar as regras 1 e 2','{r12}. Leia e copie um exemplo de cada no caderno.',20,'r'],
  ['Ouvir e repetir os exemplos','3 vezes cada, em voz alta.',10,'r'],
  ['Criar 6 frases','3 com cada regra, sobre a sua vida.',15],
- ['Anotar dúvidas','Escreva até 3 para resolver no sábado.',5]]],
+ ['Anotar dúvidas','Escreva até 3 para resolver na sexta.',5]]],
 ['Vocabulário e pronúncia',[
  ['Pesquisar o vocabulário','Significado, gênero (un ou une) e pronúncia.',15,'v'],
  ['Escrever uma frase com cada palavra','Use as regras de segunda.',20,'v'],
  ['Ler as frases em voz alta','Grave no celular e ouça uma vez.',10],
  ['Criar cartões de memória','Francês na frente, português e exemplo atrás.',10],
- ['Testar os cartões','Separe os que errou.',5]]],
-['Escuta',[
+ ['Testar os cartões','Separe os que errou.',5],
+ ['Falar por 2 minutos','Sobre o vocabulário da semana, sem ler. Grave.',10,'t']]],
+['Escuta e fala',[
  ['Testar os cartões','Comece pelos que errou.',10],
  ['Ouvir sem legenda','Um episódio curto (RFI em francês fácil ou Easy French). Anote a ideia geral.',15],
  ['Ouvir com legenda ou transcrição','Anote 5 expressões novas.',20],
- ['Sombra','Repita 1 minuto do áudio junto com a pessoa, 5 vezes.',15]]],
+ ['Sombra','Repita 1 minuto do áudio junto com a pessoa, 5 vezes.',15],
+ ['Ouvir a gravação de terça e repetir','Corrija o que notar e grave de novo.',10]]],
 ['Leitura e gramática',[
  ['Estudar as regras 3 e 4','{r34}. Leia, ouça e copie um exemplo de cada.',20,'r'],
  ['Fazer os exercícios do módulo','Sem olhar a regra. Depois confira.',15,'e'],
  ['Ler o texto do módulo','Primeiro inteiro, depois sublinhando verbos e conectores.',15,'l'],
- ['Resumir em 3 frases','Em francês, sem copiar o texto.',10]]],
-['Escrita',[
- ['Planejar o texto','Liste ideias, verbos e conectores.',10],
+ ['Resumir em 3 frases','Em francês, sem copiar o texto.',10],
+ ['Planejar o texto','Liste ideias, verbos e conectores para a produção de sexta.',10]]],
+['Escrita e prova',[
  ['Escrever a produção do módulo','Sem tradutor.',25,'p'],
  ['Revisar','Confira verbos, concordância, artigos e acentos.',10],
- ['Pedir correção e reescrever','Copie para um professor ou para o Claude.',15,'p']]],
-['Fala e prova',[
- ['Falar por 2 minutos','Sobre o tema da leitura, sem ler. Grave.',10,'t'],
- ['Ouvir a gravação e repetir','Corrija o que notar e grave de novo.',10],
+ ['Pedir correção e reescrever','Copie para um professor ou para o Claude.',15,'p'],
  ['Fazer a prova do módulo','Meta: 70% ou mais.',20,'t'],
- ['Refazer os erros','Volte à regra de cada questão errada.',15,'e'],
  ['Fechar a semana','Resolva as dúvidas e anote o que ficou difícil.',5]]]];
 
-const CK_DIAS=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
+const CK_DIAS=['Seg','Ter','Qua','Qui','Sex'];
 let ckDia=null;
 const ckSegunda=()=>{let d=new Date();d.setHours(12,0,0,0);const ini=new Date(2027,0,4,12);if(d<ini)d=ini;d.setDate(d.getDate()-(d.getDay()+6)%7);return d};
 const ckTempo=m=>m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+String(m%60).padStart(2,'0'):'');
@@ -235,12 +234,12 @@ const CK_U1=['11-12: testemunhos de jovens sobre ecologia','13: ecofeminismo (á
 const ckLivro=n=>{if(n<13)return '';if(n<=21){const [p,t]=CK_U1[n-13].split(': ');return `Livro p. ${p}: ${t}. `}if(n>120)return n<=132?'Livro: DELF branco, a partir da p. 189. ':'';
   const u=Math.floor((n-13)/9),k=(n-13)%9,ini=CK_LIVRO[u],t=CK_LIVRO[u+1]-ini,a=ini+Math.floor(k*t/9),b=ini+Math.floor((k+1)*t/9)-1;
   return `Livro: unidade ${u+1}, p. ${a===b?a:a+'-'+b}. `};
-/* terça, quinta e sábado dão o tempo para o Cahier */
+/* terça, quinta e sexta dão o tempo para o Cahier */
 function ckComCahier(semana,m,p,antes){
   if(!CK_CAHIER[m])return;
   const [a,b]=CK_CAHIER[m],porSemana=Math.ceil((b-a+1)/Math.ceil(MODS[m][2]/p.h));
   const vez=[];for(let n=a;n<=b&&vez.length<porSemana;n++)if(cah(n)&&!antes.has('cah-'+n))vez.push(n);
-  const vagas=[[1,['Criar cartões de memória','Testar os cartões']],[3,['Ler o texto do módulo','Resumir em 3 frases']],[5,['Refazer os exercícios da semana']]];
+  const vagas=[[1,['Criar cartões de memória','Testar os cartões']],[3,['Ler o texto do módulo','Resumir em 3 frases']],[4,['Refazer os exercícios da semana']]];
   const por=Math.ceil(vez.length/3);
   vagas.forEach(([d,nomes],k)=>{
     const itens=vez.slice(k*por,(k+1)*por),ts=semana[d].ts,fora=ts.filter(x=>nomes.includes(x.t));
@@ -271,7 +270,7 @@ function ckComLicoes(semana,m,p,f,chave){
       :[{id:d+'-rev',t:'Refazer exercícios das lições anteriores',min,txt:'Comece pelas que você mais errou.'}];
     semana[d].ts=ts.filter(x=>!fora.includes(x));semana[d].ts.splice(pos,0,...novas);
   });
-  if(m)semana[5].ts=semana[5].ts.map(x=>x.t==='Fazer a prova do módulo'?{...x,s:undefined,t:'Refazer os exercícios da semana',txt:'Sem olhar as respostas anteriores.'}:x);
+  if(m)semana[4].ts=semana[4].ts.map(x=>x.t==='Fazer a prova do módulo'?{...x,s:undefined,t:'Refazer os exercícios da semana',txt:'Sem olhar as respostas anteriores.'}:x);
 }
 
 /* unidades do A2 completo: 1–6 no A2.1 e 7–12 no A2.2, na quarta e na sexta */
@@ -343,7 +342,7 @@ function hojeTela(){
   const resumo=card(`${ckTempo(feito)} de ${p.h} h nesta semana`,
     el('progress',{value:feito,max:meta,style:'width:100%',ariaLabel:'Horas da semana'}),
     texto(`${feito>=meta?'Meta batida. 🎉':'Faltam '+ckTempo(meta-feito)+'.'} Módulo ${MODS[m][0]}.${comecou?'':' A primeira semana começa em 04/01.'}`),
-    el('div',{className:'semana'},...CK_DIAS.map((n,k)=>{
+    el('div',{className:'semana',style:'grid-template-columns:repeat(5,1fr)'},...CK_DIAS.map((n,k)=>{
       const d=semana[k],todo=d&&d.ts.every(x=>ok[x.id]);
       return el('button',{className:k===ckDia?'on':'',ariaPressed:k===ckDia,onclick:()=>{ckDia=k;render()}},n,el('br'),todo?'✓':String(data(k)))})),
     );
@@ -352,7 +351,7 @@ function hojeTela(){
   const d=semana[ckDia];
   if(!d){
     const falta=semana.flatMap((x,k)=>x.ts.filter(t=>!ok[t.id]).map(t=>`${CK_DIAS[k]}: ${t.t} (${ckTempo(t.min)})`));
-    const dom=card('Domingo: descanso ou reposição',texto(falta.length?'Pendências (toque no dia acima para marcar):\n'+falta.join('\n'):'Nada pendente. Descanse.'));
+    const dom=card('Fim de semana: descanso ou reposição',texto(falta.length?'Pendências (toque no dia acima para marcar):\n'+falta.join('\n'):'Nada pendente. Descanse.'));
     dom.classList.add('full');return [resumo,dom];
   }
   const total=d.ts.reduce((s,x)=>s+x.min,0);
@@ -366,7 +365,7 @@ function hojeTela(){
 }
 </script>
 <script>
-const MENU={'Dia a dia':['🏠 Início','🗓️ Planner semanal','📅 Calendário','💰 Finanças'],'Estudos':['🐾 Medicina Veterinária','🥐 Francês B2','📚 Leitura','📝 Anotações'],'VetJr':['🤝 VetJr'],'Corpo':['🩺 Saúde','🏋️ Treinos'],'Meus dados':['💾 Backup']};
+const MENU={'Dia a dia':['🏠 Início','🗓️ Planner semanal','📅 Calendário','💰 Finanças'],'Estudos':['🐾 Medicina Veterinária','🥐 Francês B2','📚 Leitura'],'VetJr':['🤝 VetJr'],'Corpo':['🩺 Saúde','🏋️ Treinos'],'Meus dados':['💾 Backup']};
 const ETAPA2=['💰 Finanças','🐾 Medicina Veterinária','🥐 Francês B2','🏋️ Treinos'];
 const $=s=>document.querySelector(s);
 const el=(t,p={},...f)=>{const e=Object.assign(document.createElement(t),p);e.append(...f);return e};
@@ -436,7 +435,7 @@ function agendaHoje(){
     if(fn)x.onclick=fn;return x};
   return card('📅 Meu dia',
     ...(l.length?l.map(x=>x.e?linha(x.e.done?'✅':'⬜',x.t,x.e.done?'Feito':(x.e.h||'Toque para concluir'),()=>{x.e.done=!x.e.done;mudar()}):linha(x.i,x.t,'Hoje')):[vazio('Nada no calendário hoje.')]),
-    ...(dia()<INICIO_FR||new Date().getDay()===0?[]:[linha('🥐','Francês','Checklist de hoje',()=>{frAba='Hoje';ckDia=null;ir('🥐 Francês B2')})]),
+    ...(dia()<INICIO_FR||[0,6].includes(new Date().getDay())?[]:[linha('🥐','Francês','Checklist de hoje',()=>{frAba='Hoje';ckDia=null;ir('🥐 Francês B2')})]),
     ...MEDS().filter(m=>!m.tomadas[dia()]).map((m,i)=>linha('💊',m.nome||'Remédio da manhã',(m.hora||'')+' · falta tomar',()=>{sAba='rem';ir('🩺 Saúde')})),
     ...(CI().ac?.metodo==='Pílula'&&!CI().ac.tomadas[dia()]?[linha('💊','Anticoncepcional',(CI().ac.hora||'')+' · falta tomar',()=>{sAba='ciclo';ir('🩺 Saúde')})]:[]),
     linha('🏋️','Treino',treinou?'Registrado hoje ✅':'Ainda não registrado',()=>ir('🏋️ Treinos')),
@@ -543,13 +542,15 @@ const PREMIER=['01-04 M1 aulas 1–2','01-05 M1 aulas 3–4','01-06 M1 aulas 5�
   '01-25 M4 aulas 1–2','01-26 M4 aulas 3–4','01-27 M4 aulas 5–6','01-28 M4 aulas 7–8','01-29 Revisão do M4',
   '02-01 M5 aulas 1–2','02-02 M5 aulas 3–4','02-03 M5 aulas 5–6','02-04 M5 aulas 7–8','02-05 Revisão do M5',
   '02-10 Legado, aulas 1–3','02-11 Legado, aulas 4–6','02-12 Legado, aulas 7–8','02-15 Pendências e certificados'];
+/* cursos: só de segunda a sexta, a partir de 04/01, sem o carnaval (8 e 9/02) */
 async function cronogramaCursos(){
-  const dias=[];for(let d=new Date('2027-01-02T12:00');d<=new Date('2027-02-15T12:00');d.setDate(d.getDate()+1)){const k=d.toLocaleDateString('sv');if(k!=='2027-02-08'&&k!=='2027-02-09')dias.push(k)}
-  const velhos=(S.events||[]).filter(e=>/^(premier|senar)/.test(e.id)),feitos=new Set(velhos.filter(e=>e.done).map(e=>e.t));
-  const premier=PREMIER.map((l,i)=>{const t='📚 PremieR: '+l.slice(6);return {id:'premierw'+i,date:dias[Math.floor(i*dias.length/PREMIER.length)],t,done:feitos.has(t)}});
   const senar=[['Reprodução Animal',12,'2,5h'],['Manejo de Cavalos',3,'2h'],['Nutrição Animal',16,'2,5h'],['Leite: manejo e qualidade',12,'2,5h']]
-    .flatMap(([n,q,h])=>Array.from({length:q},(_,i)=>`🌱 SENAR: ${n} (${h}, dia ${i+1}/${q})`)).map((t,i)=>({id:'senarw'+i,date:dias[i],t}));
-  S.events=[...(S.events||[]).filter(e=>!velhos.includes(e)),...premier,...senar];
+    .flatMap(([n,q,h])=>Array.from({length:q},(_,i)=>`🌱 SENAR: ${n} (${h}, dia ${i+1}/${q})`));
+  const dias=[];for(let d=new Date('2027-01-04T12:00');dias.length<senar.length;d.setDate(d.getDate()+1)){const k=d.toLocaleDateString('sv');if(d.getDay()%6&&k!=='2027-02-08'&&k!=='2027-02-09')dias.push(k)}
+  const velhos=(S.events||[]).filter(e=>/^(premier|senar)/.test(e.id)),feitos=new Set(velhos.filter(e=>e.done).map(e=>e.t));
+  const novos=[...PREMIER.map((l,i)=>({id:'premierw'+i,date:'2027-'+l.slice(0,5),t:'📚 PremieR: '+l.slice(6)})),
+    ...senar.map((t,i)=>({id:'senarw'+i,date:dias[i],t}))].map(e=>({...e,done:feitos.has(e.t)}));
+  S.events=[...(S.events||[]).filter(e=>!velhos.includes(e)),...novos];
   mudar();render();
   for(const e of velhos)if(e.g)await removerGoogle(e);
 }
@@ -558,7 +559,7 @@ function aulasFrances(feitas){
   const d=new Date((dia()>INICIO_FR?dia():INICIO_FR)+'T12:00'),novos=[];
   for(let n=F().aula;n<=144;d.setDate(d.getDate()+1)){
     while(feitas.has(n))n++;
-    if(d.getDay()===0||n>144)continue;
+    if(d.getDay()===0||d.getDay()===6||n>144)continue;
     novos.push({id:'francesw'+n+'j',date:d.toLocaleDateString('sv'),t:`🥐 Francês dia ${n}: ${plano(n).t.split(' (')[0]}`});n++;
   }
   return novos;
@@ -681,9 +682,9 @@ function render(){
   remarcarFrances();
   const nav=$('#nav');nav.replaceChildren();
   for(const [g,ps] of Object.entries(MENU)){
-    nav.append(el('p',{textContent:g}),...ps.map(p=>el('button',{textContent:p,ariaCurrent:p===pag?'page':null,onclick:()=>ir(p)})));
+    nav.append(el('p',{textContent:g}),...ps.map(p=>el('button',{textContent:p,ariaCurrent:p===(pag==='📝 Anotações'?'🐾 Medicina Veterinária':pag)?'page':null,onclick:()=>ir(p)})));
   }
-  const corpo=pag==='📝 Anotações'?anotacoes():pag==='🤝 VetJr'?vetjr():pag==='🩺 Saúde'?saude():pag==='🏠 Início'?inicio():pag==='📚 Leitura'?leitura():pag==='🐾 Medicina Veterinária'?estudos():pag==='🥐 Francês B2'?frances():pag==='💰 Finanças'?financas():pag==='🏋️ Treinos'?treinos():pag==='🗓️ Planner semanal'?planner():pag==='📅 Calendário'?calendario():pag==='💾 Backup'?[backup(),motorCard()]:[card(pag,vazio(`Este cantinho chega na etapa ${ETAPA2.includes(pag)?2:3}. Enquanto isso, que tal ver suas tarefas?`),el('button',{className:'p',textContent:'Ir para o Início',onclick:()=>ir('🏠 Início')}))];
+  const corpo=pag==='📝 Anotações'?[el('button',{className:'full',textContent:'← Medicina Veterinária',onclick:()=>{mat=null;ir('🐾 Medicina Veterinária')}}),...anotacoes()]:pag==='🤝 VetJr'?vetjr():pag==='🩺 Saúde'?saude():pag==='🏠 Início'?inicio():pag==='📚 Leitura'?leitura():pag==='🐾 Medicina Veterinária'?estudos():pag==='🥐 Francês B2'?frances():pag==='💰 Finanças'?financas():pag==='🏋️ Treinos'?treinos():pag==='🗓️ Planner semanal'?planner():pag==='📅 Calendário'?calendario():pag==='💾 Backup'?[backup(),motorCard()]:[card(pag,vazio(`Este cantinho chega na etapa ${ETAPA2.includes(pag)?2:3}. Enquanto isso, que tal ver suas tarefas?`),el('button',{className:'p',textContent:'Ir para o Início',onclick:()=>ir('🏠 Início')}))];
   if(pag!=='💾 Backup'&&pag==='🏠 Início')corpo.push(el('button',{className:'full',textContent:'💾 Backup e restaurar',onclick:()=>ir('💾 Backup')}));
   if(aviso)corpo.unshift(el('p',{className:'c hero full',role:'alert',textContent:aviso}));
   $('#main').replaceChildren(...corpo);
@@ -958,7 +959,9 @@ function estudos(){
       const k=s+'|'+n,q=S.mats.filter(m=>m.m===k).length,b=bt('',()=>{mat=k;marcados.clear();status='';render()});
       b.append(el('span',{textContent:n,style:'flex:1;text-align:left'}),...(q?[el('small',{textContent:q,style:'background:var(--titulo);color:var(--card);border-radius:12px;padding:2px 9px'})]:[]),el('span',{textContent:'›',style:'opacity:.6;font-size:1.3rem'}));
       b.style.cssText='display:flex;align-items:center;gap:8px;width:100%;margin:6px 0';return b})));
-    return [...aviso_,...corpo];
+    const notas=el('button',{className:'c full',textContent:'📝 Anotações  ›',onclick:()=>ir('📝 Anotações')});
+    notas.style.cssText='text-align:left;font:700 1.2rem Georgia,serif;color:var(--titulo)';
+    return [...aviso_,notas,...corpo];
   }
   const [s,n]=mat.split('|');
   migraNotas();
@@ -2764,7 +2767,7 @@ function calendario(){
   const mes=(S.events||[]).filter(e=>e.date.startsWith(cMes)),feitas=mes.filter(e=>e.done).length;
   if(mes.length)topo.append(el('progress',{max:mes.length,value:feitas,style:'width:100%;height:14px;margin-top:12px;accent-color:#2E7D4F'}),el('small',{textContent:`${feitas} de ${mes.length} feitos no mês. Verde: feito. Amarelo: atrasado.`}));
   const extras=el('div',{style:'display:grid;gap:8px'});
-  if(!(S.events||[]).some(e=>String(e.id).startsWith('premierw')))extras.append(bt('📆 Colocar cursos também nos fins de semana',cronogramaCursos,'p'));
+  extras.append(bt('📆 Organizar cursos de segunda a sexta',cronogramaCursos,'p'));
   const google=el('section',{className:'c full'},recolhe('cal-google','⚙️ Mais opções',extras,bt('📤 Enviar para o Google Agenda',()=>sincronizarGoogle(),'p'),bt('🔄 Puxar do Google Agenda',()=>trazerGoogle()),aviso));
   return [topo,det,google];
 }
