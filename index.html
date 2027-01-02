@@ -542,13 +542,13 @@ const PREMIER=['01-04 M1 aulas 1–2','01-05 M1 aulas 3–4','01-06 M1 aulas 5�
   '01-25 M4 aulas 1–2','01-26 M4 aulas 3–4','01-27 M4 aulas 5–6','01-28 M4 aulas 7–8','01-29 Revisão do M4',
   '02-01 M5 aulas 1–2','02-02 M5 aulas 3–4','02-03 M5 aulas 5–6','02-04 M5 aulas 7–8','02-05 Revisão do M5',
   '02-10 Legado, aulas 1–3','02-11 Legado, aulas 4–6','02-12 Legado, aulas 7–8','02-15 Pendências e certificados'];
-/* cursos: só de segunda a sexta, a partir de 04/01, sem o carnaval (8 e 9/02) */
+/* cursos: todos os dias, a partir de 04/01, inclusive no carnaval */
 async function cronogramaCursos(){
   const senar=[['Reprodução Animal',12,'2,5h'],['Manejo de Cavalos',3,'2h'],['Nutrição Animal',16,'2,5h'],['Leite: manejo e qualidade',12,'2,5h']]
     .flatMap(([n,q,h])=>Array.from({length:q},(_,i)=>`🌱 SENAR: ${n} (${h}, dia ${i+1}/${q})`));
-  const dias=[];for(let d=new Date('2027-01-04T12:00');dias.length<senar.length;d.setDate(d.getDate()+1)){const k=d.toLocaleDateString('sv');if(d.getDay()%6&&k!=='2027-02-08'&&k!=='2027-02-09')dias.push(k)}
+  const dias=[];for(let d=new Date('2027-01-04T12:00');dias.length<senar.length;d.setDate(d.getDate()+1)){const k=d.toLocaleDateString('sv');dias.push(k)}
   const velhos=(S.events||[]).filter(e=>/^(premier|senar)/.test(e.id)),feitos=new Set(velhos.filter(e=>e.done).map(e=>e.t));
-  const novos=[...PREMIER.map((l,i)=>({id:'premierw'+i,date:'2027-'+l.slice(0,5),t:'📚 PremieR: '+l.slice(6)})),
+  const novos=[...PREMIER.map((l,i)=>({id:'premierw'+i,date:dias[i],t:'📚 PremieR: '+l.slice(6)})),
     ...senar.map((t,i)=>({id:'senarw'+i,date:dias[i],t}))].map(e=>({...e,done:feitos.has(e.t)}));
   S.events=[...(S.events||[]).filter(e=>!velhos.includes(e)),...novos];
   mudar();render();
@@ -2767,7 +2767,7 @@ function calendario(){
   const mes=(S.events||[]).filter(e=>e.date.startsWith(cMes)),feitas=mes.filter(e=>e.done).length;
   if(mes.length)topo.append(el('progress',{max:mes.length,value:feitas,style:'width:100%;height:14px;margin-top:12px;accent-color:#2E7D4F'}),el('small',{textContent:`${feitas} de ${mes.length} feitos no mês. Verde: feito. Amarelo: atrasado.`}));
   const extras=el('div',{style:'display:grid;gap:8px'});
-  extras.append(bt('📆 Organizar cursos de segunda a sexta',cronogramaCursos,'p'));
+  extras.append(bt('📆 Organizar cursos todos os dias',cronogramaCursos,'p'));
   const google=el('section',{className:'c full'},recolhe('cal-google','⚙️ Mais opções',extras,bt('📤 Enviar para o Google Agenda',()=>sincronizarGoogle(),'p'),bt('🔄 Puxar do Google Agenda',()=>trazerGoogle()),aviso));
   return [topo,det,google];
 }
