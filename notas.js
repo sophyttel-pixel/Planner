@@ -122,7 +122,7 @@ function quadro(n,chave,num){
   const pinta=()=>{g.clearRect(0,0,cv.width,cv.height);tracos.forEach(t=>traco(g,t));
     g.save();g.setLineDash([10,8]);g.strokeStyle='#7c4dff';g.lineWidth=3;
     if(laco){g.beginPath();laco.forEach(q=>g.lineTo(...q));g.stroke()}
-    botoesSel.forEach(y=>y.disabled=!sel.length);
+    botoesSel.forEach(y=>y.disabled=!sel.length);barraSel.style.display=sel.length?'flex':'none';
     if(sel.length){const [x,y,X,Y]=area();g.strokeRect(x,y,X-x,Y-y);g.setLineDash([]);g.fillStyle='#fff';
       for(const [a,b] of cantos()){g.beginPath();g.arc(a,b,11*escala(),0,7);g.fill();g.stroke()}}g.restore()};
   /* caixa única em volta da seleção, com uma alça em cada canto */
@@ -176,7 +176,7 @@ function quadro(n,chave,num){
     if(pinca)return;
     ativo=e.pointerId;tipo=e.pointerType;ponto=[e.clientX,e.clientY];cv.setPointerCapture(ativo);ult=[e.clientX,e.clientY];ini=pos(e);
     if(soCaneta&&e.pointerType==='touch')return;
-    modo=e.pointerType==='pen'&&e.buttons&32?'apaga':fer;parado=Date.now();
+    modo=fer;parado=Date.now();
     const fita=modo==='fita'&&tracos.findLast(t=>{const [a,b,c,d]=caixa(t);return t.fita&&ini[0]>=a&&ini[0]<=c&&ini[1]>=b&&ini[1]<=d});
     if(fita){muda(tracos.map(t=>t===fita?{...t,ab:!t.ab}:t));pinta()}
     else if(modo==='texto'){const v=prompt('Texto:');if(v){g.font='34px sans-serif';muda([...tracos,{txt:v,c:cor,p:[...ini,.5],W:g.measureText(v).width,H:40}]);pinta();guarda()}ativo=null}
@@ -211,8 +211,8 @@ function quadro(n,chave,num){
   const b=(txt,fn)=>el('button',{type:'button',textContent:txt,onclick:fn});
   const barra=(...f)=>el('div',{className:'nt-l'},...f);
   const lista=(rotulo,ops,fn)=>el('select',{ariaLabel:rotulo,style:'width:auto;flex:0 0 auto',onchange:e=>fn(e.target.value)},...ops.map(([v,t])=>el('option',{value:v,textContent:t})));
-  const fers=[['caneta','🖊️ Caneta'],['marca','🖍️ Marca-texto'],['apaga','🧽 Borracha'],['apagaTraco','✂️ Apagar traço'],['laco','➰ Laço'],['texto','🔤 Texto'],['fita','🩹 Fita de estudo'],['reta','╱ Reta'],['retangulo','▭ Retângulo'],['elipse','◯ Elipse']].map(([f,t])=>{const x=b('',()=>escolhe(f==='caneta'&&fer==='caneta'?'apaga':f)),i=t.indexOf(' ');x.append(el('span',{textContent:t.slice(0,i)}),el('small',{textContent:t.slice(i+1)}));return x});
-  const escolhe=f=>{fer=f;sel=[];pinta();const n=['caneta','marca','apaga','apagaTraco','laco','texto','fita','reta','retangulo','elipse'].indexOf(f);fers.forEach((y,i)=>y.className=i===n?'p':'')};
+  const fers=[['caneta','🖊️ Caneta'],['marca','🖍️ Marca-texto'],['apaga','🧽 Borracha'],['apagaTraco','✂️ Apagar traço'],['laco','➰ Laço'],['texto','🔤 Texto'],['fita','🩹 Fita de estudo'],['reta','╱ Reta'],['retangulo','▭ Retângulo'],['elipse','◯ Elipse']].map(([f,t])=>{const x=b('',()=>escolhe(f)),i=t.indexOf(' ');x.append(el('span',{textContent:t.slice(0,i)}),el('small',{textContent:t.slice(i+1)}));return x});
+  const escolhe=f=>{fer=f;sel=[];pinta();const n=['caneta','marca','apaga','apagaTraco','laco','texto','fita','reta','retangulo','elipse'].indexOf(f);fers.forEach((y,i)=>y.className=i===n?'p':'');};
   fers[0].className='p';
   const cores=el('input',{type:'color',value:cor,ariaLabel:'Outra cor',style:'width:38px;height:34px;padding:2px',oninput:e=>cor=e.target.value});
   const bolas=['#1c1c28','#1d4ed8','#c62828','#15803d','#f59e0b','#ffe600'].map(c=>el('button',{type:'button',ariaLabel:'Cor '+c,className:'nt-cor',style:`background:${c}`,onclick:()=>{cor=c;cores.value=c}}));
@@ -231,20 +231,26 @@ function quadro(n,chave,num){
   const barraSel=barra(muitos('⬆️ Para frente',()=>camada(true)),muitos('⬇️ Para trás',()=>camada(false)),
     muitos('Duplicar',()=>{const c=sel.map(t=>({...t,p:t.p.map((v,i)=>t.src||i%3<2?v+30:v)}));muda([...tracos,...c]);sel=c}),
     muitos('Apagar',()=>{muda(tracos.filter(t=>!sel.includes(t)));sel=[]}));
+  /* barra da seleção flutuante: só aparece com algo selecionado e não empurra a folha */
+  barraSel.style.cssText='display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:50;width:max-content;max-width:95vw;flex-wrap:wrap;justify-content:center;margin:0;padding:8px;background:#fff;border-radius:18px;box-shadow:0 4px 18px #0004';
   const raiz=el('div',{},
     el('div',{style:'position:sticky;top:0;z-index:2;background:var(--card)'},
       el('div',{className:'nt-fers'},...fers),
       barra(...bolas,cores),
       barra(lista('Espessura',[[3,'Média'],[1.5,'Fina'],[6,'Grossa']],v=>esp=+v),b('↶',()=>volta(antes,depois)),b('↷',()=>volta(depois,antes)),b('🔍−',()=>zoomBotao(1/1.25)),rotuloZoom,b('🔍+',()=>zoomBotao(1.25))),
-      barraSel),
+      ),
     el('details',{},el('summary',{textContent:'Papel, zoom e seleção'}),
     barra(sp,b('🖼️ Imagem',()=>arq.click()),arq,dedo,
       b('Baixar imagem',()=>el('a',{href:foto().toDataURL(),download:(n.t||'anotacao')+'-pagina-'+num+'.png'}).click()))),
     rolo);
   /* botão lateral da S Pen: cada clique alterna entre caneta e borracha */
-  const botao=e=>{if(e.pointerType!=='pen')return;const agora=!!(e.buttons&2);if(agora&&!botaoAntes&&ativo===null)escolhe(fer==='apaga'?'caneta':'apaga');botaoAntes=agora};
-  for(const ev of ['pointerdown','pointermove','pointerup'])raiz.addEventListener(ev,botao,true);
-  raiz.addEventListener('contextmenu',e=>e.preventDefault());
+  /* conforme o aparelho, o clique do botão chega como botão 2, borracha (32) ou menu de contexto */
+  let ultimaTroca=0,viuCaneta=0;
+  const alterna=()=>{if(ativo!==null||Date.now()-ultimaTroca<400)return;ultimaTroca=Date.now();escolhe(fer==='apaga'?'caneta':'apaga')};
+  const botao=e=>{if(e.pointerType!=='pen')return;viuCaneta=Date.now();const agora=!!(e.buttons&34);if(agora&&!botaoAntes)alterna();botaoAntes=agora};
+  for(const ev of ['pointerover','pointerdown','pointermove','pointerup'])raiz.addEventListener(ev,botao,true);
+  raiz.addEventListener('contextmenu',e=>{e.preventDefault();if(e.pointerType==='pen'||Date.now()-viuCaneta<800)alterna()});
+  raiz.append(barraSel);
   raiz.foto=async()=>{await carregado;if(!pronto)throw 0;await Promise.all(tracos.filter(t=>t.src).map(t=>imagem(t.src).decode()));pinta();return foto()};
   return raiz;
 }
